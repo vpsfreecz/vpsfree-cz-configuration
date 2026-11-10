@@ -17,6 +17,16 @@ bridge's paired node-exporter (9100) and Jitsi exporter (9700) targets with
 `machine_type="vps"`, preserving alias, type and project labels. Reconsider this
 classification when the bridge inventory changes.
 
+The `meet-master` job scrapes node exporter on port 9100 and Jicofo metrics
+through nginx on port 9888. Both targets carry `machine_type="vps"`. Generic
+filesystem rules use the node exporter metrics. Systemd rules require the
+systemd collector to be enabled on the exporter.
+
+`MeetMasterExporterDown` warns after either scrape has failed for five minutes.
+`MeetNoOperationalBridges` warns when Jicofo reports zero operational bridges
+for two minutes. `MeetJicofoBridgeMetricMissing` warns when the Jicofo scrape
+succeeds but omits the bridge count for five minutes.
+
 ## Alert recipients
 
 Set `monitoring.alertRecipients` in a system's cluster metadata to send its
@@ -74,7 +84,8 @@ size metrics must match the available-space metric's labels, including device,
 filesystem type and machine type.
 
 VPS, missing, empty, unknown and lookalike machine types such as `vmx` do not
-produce this critical alert. This includes the VPS monitors and video bridges.
+produce this critical alert. This includes the VPS monitors, video bridges and
+the Meet master.
 Job names do not affect eligibility. Absent critical alerts generate no new
 critical email, Telegram or SMS notifications; active alerts may resolve when
 monitor configuration changes and send their normal resolved notifications.

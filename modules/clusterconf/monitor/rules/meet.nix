@@ -65,6 +65,69 @@
   }
 
   {
+    name = "meet-master";
+    rules = [
+      {
+        alert = "MeetMasterExporterDown";
+        expr = ''up{job="meet-master"} == 0'';
+        for = "5m";
+        labels = {
+          severity = "warning";
+        };
+        annotations = {
+          summary = "Exporter down (instance {{ $labels.instance }})";
+          description = ''
+            Prometheus exporter down
+
+            VALUE = {{ $value }}
+            LABELS: {{ $labels }}
+          '';
+        };
+      }
+
+      {
+        alert = "MeetNoOperationalBridges";
+        expr = ''jitsi_jicofo_bridge_selector_bridge_count_operational{job="meet-master"} == 0'';
+        for = "2m";
+        labels = {
+          severity = "warning";
+          frequency = "5m";
+        };
+        annotations = {
+          summary = "Jicofo has no operational videobridge (project {{ $labels.project }})";
+          description = ''
+            No conference can start until a videobridge joins the brewery
+
+            LABELS: {{ $labels }}
+          '';
+        };
+      }
+
+      {
+        alert = "MeetJicofoBridgeMetricMissing";
+        expr = ''
+          (up{job="meet-master",instance=~".+:9888"} == 1)
+          unless on(job, instance, project)
+          jitsi_jicofo_bridge_selector_bridge_count_operational{job="meet-master"}
+        '';
+        for = "5m";
+        labels = {
+          severity = "warning";
+          frequency = "hourly";
+        };
+        annotations = {
+          summary = "Jicofo bridge count is missing (project {{ $labels.project }})";
+          description = ''
+            The scrape of {{ $labels.instance }} succeeds but omits the operational bridge count.
+
+            LABELS: {{ $labels }}
+          '';
+        };
+      }
+    ];
+  }
+
+  {
     name = "meet-web";
     interval = "60s";
     rules = [
