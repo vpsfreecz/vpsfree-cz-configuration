@@ -23,6 +23,35 @@ Hooks fired by vpsAdmin-api:
 - DatasetInPool:create - create a backup dataset, add dataset plans in production
 - User:create - create a NAS dataset
 
+## `vps_evidence.rb`
+
+This file declares numeric defaults for the implemented `rtnl_latency`
+evidence signal: a window of 86,400 seconds, a threshold of 300 seconds, a
+repeat period of 86,400 seconds and a freshness limit of 30 seconds. Signal
+conditions, units and validation remain in the backend code. RTNL credit
+counts only the part of a delay beyond the first second.
+
+Values in this file override the built-in defaults. Non-null runtime overrides
+in the `vps_evidence_rtnl_latency` SystemConfig category take precedence over
+both. A null override inherits the default. Clear a numeric override in the
+administrator settings editor to restore inheritance. Existing non-null
+overrides remain in effect even when they equal former defaults, so inspect
+them before expecting a file edit to change the effective value. Loading this
+file never clears saved overrides.
+
+The backend loads and freezes the declaration at startup. A missing file uses
+built-in defaults; an invalid file prevents startup. Restart all API,
+supervisor and task processes with the same file after an authorized rollout.
+There is no hot reload. Reports retain the effective values saved when they
+were created.
+
+This file does not enable collection or report creation. The node setting
+`osctl.oomd.settings.rtnl_exposure.enable` and the backend category's
+`enabled` setting both default to `false` and must be enabled separately. The
+incident policy below counts resulting reports with its existing limits and
+`observe` default; evidence thresholds measure seconds, while incident-policy
+limits count reports.
+
 ## `incident_escalation.rb`
 
 This file declares the `oomd` policy with bilingual labels, base limits of 3
