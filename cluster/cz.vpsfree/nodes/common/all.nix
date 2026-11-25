@@ -183,6 +183,7 @@ in
       restart_after_seconds = 90;
       stop_after_seconds = 600;
       restart_unknown_expiry_seconds = 30;
+      rtnl_exposure.enable = false;
       rtnl_watchdog = {
         enable = false;
         latency_threshold_ms = 1000;

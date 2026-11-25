@@ -33,12 +33,26 @@ memory-pressure templates. Its explicit selector requires the `oomd` codename,
 not independent evidence of memory pressure. Manual reports named `oomd` do not
 match this site rule.
 
+The separate `rtnl_latency` policy selects reports with codename `rtnl_latency`,
+trusted source `node_oomd_evidence`, a source key, the VPS's current source node
+and action `none`. It uses the same base limits, 3 incidents in 7 days for a
+warning and 10 in 30 days for a stop, with the generic incident templates.
+The default policy mode is `observe`: matching reports count, but the policy
+sends no warning and stops no VPS. Existing `oomd` matching is unchanged.
+
+RTNL collection on nodes and report creation in vpsAdmin are separate settings.
+`osctl.oomd.settings.rtnl_exposure.enable` and the `enabled` setting in the backend
+`vps_evidence_rtnl_latency` category both default to `false`. Declaring this
+policy enables neither. Report windows, credit thresholds and repeat periods come
+from the backend settings and are saved with each report. Policy counts use the reports,
+not the accumulated RTNL seconds. New declarations do not enroll earlier reports.
+
 Every ordinary IncidentReport creation evaluates all configured policies. A rule
 can select manual or imported categories without a backend change; declarations
 use `rule :key do ... end` without an adapter. An absent selector matches every
 ordinary report. Selectors receive deeply frozen plain `ctx.report`, `ctx.source`,
 VPS/owner, time, counts and settings values; see the backend
-[incident escalation reference](https://github.com/vpsfreecz/vpsadmin/blob/2026-10-30-oomd-abuse-policy/docs/incident-escalation.md)
+[incident escalation reference](https://github.com/vpsfreecz/vpsadmin/blob/master/docs/incident-escalation.md)
 for their exact fields and a two-policy non-OOM example. Return `true` or `false`.
 Do not query databases or services, run commands or perform actions in selectors.
 Unsaved parser dry runs do not evaluate policies. Updates, reads, retries,
