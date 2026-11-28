@@ -56,18 +56,21 @@ limits count reports.
 
 This file declares the `oomd` policy with bilingual labels, base limits of 3
 incidents in 7 days for a warning and 10 in 30 days for a stop, and the existing
-memory-pressure templates. Its explicit selector requires the `oomd` codename,
-`node_vps_event` provenance, a source key, the VPS's bound source node and a
-`restart` or `stop` action. These are facts from the authenticated node channel,
-not independent evidence of memory pressure. Manual reports named `oomd` do not
-match this site rule.
+memory-pressure templates. Both accepted sources require a source key and the
+VPS's current source node. Reports with codename `oomd` require `node_vps_event`
+provenance and a `restart` or `stop` action. Reports with codename `rtnl_latency`
+require `node_oomd_evidence` provenance and action `none`. Both count under the
+original `oomd` policy. These are facts from the authenticated node channel,
+not independent evidence of memory pressure. A codename alone, including on a
+manual report, does not match this site rule.
 
-The separate `rtnl_latency` policy selects reports with codename `rtnl_latency`,
-trusted source `node_oomd_evidence`, a source key, the VPS's current source node
-and action `none`. It uses the same base limits, 3 incidents in 7 days for a
-warning and 10 in 30 days for a stop, with the generic incident templates.
 The default policy mode is `observe`: matching reports count, but the policy
-sends no warning and stops no VPS. Existing `oomd` matching is unchanged.
+sends no warning and stops no VPS. Existing `oomd` settings and per-VPS overrides
+remain in effect. The retired `rtnl_latency` policy's settings and overrides are
+retained but inactive; they do not replace `oomd` settings. Earlier reports keep
+their saved policy membership. In particular, earlier RTNL reports do not enter
+the `oomd` count retroactively. Saved filters for the retired key receive the
+normal invalid-policy result rather than selecting a different policy.
 
 RTNL collection on nodes and report creation in vpsAdmin are separate settings.
 `osctl.oomd.settings.rtnl_exposure.enable` and the `enabled` setting in the backend
@@ -103,6 +106,15 @@ notifications or stops. There is no hot reload. Even a comment-only edit changes
 the file identity and suppresses old decisions that have not been dispatched.
 Editing the policy cannot recall queued or uncertain effects; those still need
 the normal reconciliation process.
+
+Before activation, record the affected settings, overrides and outstanding
+actions and chains. Submitted or uncertain actions retain their reconciliation
+owner. Do not delete or relabel them when retiring a declaration. Distribute the
+same complete file through the normal configuration path to all processes.
+Rollback restores the previous complete file through that path without deleting
+settings or history. Reports classified under `oomd` by the new selector retain
+that membership after rollback; restoring the file cannot reconstruct separate
+historical counts or undo submitted effects.
 
 Before activating this file, including in observe mode, install a compatible
 backend and schema, matching mail templates and compatible readers. Install the
