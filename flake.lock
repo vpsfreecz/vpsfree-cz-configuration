@@ -1293,11 +1293,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795800430,
+        "lastModified": 1795801017,
         "narHash": "sha256-XuluXGGhIVF1wYMUM7lM38V8xSaqKgJlCLAQKWrONFg=",
         "owner": "vpsfreecz",
         "repo": "vpsfree-notification-templates",
-        "rev": "c6141ca86029f2ec330dd1a994301e7d4ef705a3",
+        "rev": "fae2038d6dedfb94ebfe22bbc31fc483eca1d640",
         "type": "github"
       },
       "original": {
