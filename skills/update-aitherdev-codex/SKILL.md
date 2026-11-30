@@ -16,14 +16,26 @@ Read skills/update-dev-workspace-codex/SKILL.md from the explicit runtime
 checkout or selected devWorkspace source. Its canonical repository is
 git@github.com:aither64/dev-workspace.git. Follow that process, including its
 codex-web dependency skill, or reuse its exact completed evidence supplied by
-the caller. Obtain the published runtime commit and frozen llm-agents revision
-before updating this configuration. Do not repeat completed lower-level work.
+the caller. Obtain the published runtime commit, exact frozen `llm-agents.nix`
+revision containing the selected release and its signed Numtide closure
+substitution proof before consumer builds or checks. Follow the runtime's
+[native cache policy](https://github.com/aither64/dev-workspace/blob/master/docs/codex-package.md#native-cache-policy):
+local and remote builders, fallback and IFD must be disabled for that proof.
+A cache miss stops the update; retain the working selection until upstream is
+ready. Do not assume every new release is already cached, compile a replacement
+or introduce a private cache. Reuse exact completed lower-level evidence.
 
 ## Update through channels
 
 Enter nix develop and inspect the current channel-to-input mapping. The
 dev-workspace channel's devWorkspace role owns the runtime input. System Codex
 uses that runtime's packages.<system>.codex-native output through mkCodexPackage.
+The raw export must be the unchanged `llm-agents.packages.x86_64-linux.codex`
+with its own input graph. Do not substitute configuration nixpkgs or override
+native sources, Cargo flags/vendor hashes or V8. The runtime owns the scoped
+llm-agents lock refresh and build-free native materialization. Its package
+contract treats a standalone `codex-exec-server` as optional; normal execution
+uses `codex exec-server`.
 Update the sibling llm-agents channel only when another consumer needs it.
 For a normal published upstream update use confctl inputs channel update --commit.
 For an exact runtime feature revision use:
