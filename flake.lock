@@ -120,11 +120,11 @@
         "pi": "pi"
       },
       "locked": {
-        "lastModified": 1796140031,
-        "narHash": "sha256-/syZrlKGEhWZUuaLo4bwhoY+LRppu3XdNcJdsrcPH0Q=",
+        "lastModified": 1796164670,
+        "narHash": "sha256-XapKdkWnNOkFHA83MIW1jTJiPlU4q21aIdWgtA2gLeg=",
         "owner": "aither64",
         "repo": "dev-workspace",
-        "rev": "18f2f3bfa947b80fe0afd946ea0f6488e745c792",
+        "rev": "0c92e27e0dad89e81ab0200517a423a404e7bde6",
         "type": "github"
       },
       "original": {
