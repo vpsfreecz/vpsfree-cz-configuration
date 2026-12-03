@@ -6,7 +6,7 @@
 
     nixpkgs.follows = "nixpkgsStable";
 
-    nixpkgsStable.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgsStable.url = "github:NixOS/nixpkgs/nixos-26.11";
     nixpkgsUnstable.url = "github:NixOS/nixpkgs/nixos-unstable";
 
     home-manager = {
