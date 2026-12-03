@@ -119,9 +119,13 @@ in
       iptables -A nixos-fw -p tcp --dport ${toString varnishExporterPort} -s ${m.metaConfig.addresses.primary.address} -j nixos-fw-accept
     '') monitors);
 
-  systemd.tmpfiles.rules = [
-    "d /run/varnish 0755 varnish varnish -"
-  ];
+  systemd.services.vinyl-cache.serviceConfig = {
+    RuntimeDirectory = mkForce [
+      (removePrefix "/run/" config.services.vinyl-cache.package.stateDir)
+      "varnish"
+    ];
+    RuntimeDirectoryMode = "0755";
+  };
 
   vpsadmin.download-mounter = {
     enable = true;
@@ -308,6 +312,4 @@ in
   #   enable = true;
   #   port = varnishExporterPort;
   # };
-
-  users.groups.varnish.members = [ config.services.prometheus.exporters.varnish.user ];
 }
