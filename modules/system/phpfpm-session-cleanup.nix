@@ -8,7 +8,6 @@ let
     concatMap
     listToAttrs
     map
-    mkAfter
     mkIf
     mkOption
     nameValuePair
@@ -74,11 +73,11 @@ in
       map (
         pool:
         nameValuePair pool {
-          phpOptions = mkAfter ''
-            session.save_path = ${sessionDir pool}
-            session.gc_probability = 0
-            session.gc_maxlifetime = ${toString cfg.gcMaxLifetime}
-          '';
+          phpOptions = {
+            "session.save_path" = sessionDir pool;
+            "session.gc_probability" = 0;
+            "session.gc_maxlifetime" = cfg.gcMaxLifetime;
+          };
         }
       ) pools
     );
