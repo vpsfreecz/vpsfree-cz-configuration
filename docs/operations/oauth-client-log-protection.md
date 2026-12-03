@@ -15,10 +15,11 @@ certificates, listeners and backends. The development vhost also requires Basic
 authentication. Product defaults protect their HTTP redirects and TLS requests,
 along with the internal PHP nginx hosts.
 
-API and authentication traffic follows the existing nginx → Varnish → HAProxy
-route. Varnish retains the API metrics endpoint's 60-second cache. PHP traffic
-uses its existing HAProxy route. Varnish's shared-memory request records remain
-available; this configuration does not enable a collector that persists them.
+API and authentication traffic follows the nginx → Vinyl Cache → HAProxy route.
+Vinyl Cache retains the API metrics endpoint's 60-second cache. PHP traffic
+uses its existing HAProxy route. Vinyl Cache's shared-memory request records
+remain available. This configuration does not enable a collector that persists
+them.
 Any separately configured request-log collector must omit secrets from its
 persistent output.
 At the API/auth edge, the site also clears `X-Forwarded-Prefix`, `X-Original-URL`,

@@ -169,9 +169,9 @@ HaveAPI package rejects the new hook option.
 
 Activate the proxy logging protections before enabling documentation OAuth on
 either API host. The production and maintenance API/auth routes retain the
-existing nginx → Varnish → HAProxy path and the API metrics endpoint's
-60-second cache. Varnish's runtime shared-memory records are outside the
-persistent-log protection; this configuration does not enable a request-log
+existing nginx → Vinyl Cache → HAProxy path and the API metrics endpoint's
+60-second cache. Vinyl Cache's runtime shared-memory records are outside the
+persistent-log protection. This configuration does not enable a request-log
 collector that persists them. TLS, ACME, DDNS aliases, maintenance responses,
 private API binds and unrelated PHP/React/console routes remain in place.
 
