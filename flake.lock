@@ -1198,11 +1198,11 @@
         "ruby-lxc": "ruby-lxc_3"
       },
       "locked": {
-        "lastModified": 1796241856,
-        "narHash": "sha256-mlUAlhda0F80eRTiecXCGsUc+l1thydf4mFqg3mRd1M=",
+        "lastModified": 1796354984,
+        "narHash": "sha256-jvWHMWOBJFkJrbBh3mr/AKhU4VPAF7+oxjHIdCKo9is=",
         "owner": "vpsfreecz",
         "repo": "vpsadminos",
-        "rev": "7019f933390d65284f5a1b0fc4ce51a35de6f55f",
+        "rev": "7d55f313f9cfbc84105a6d9a7fccb8aa6f592803",
         "type": "github"
       },
       "original": {
