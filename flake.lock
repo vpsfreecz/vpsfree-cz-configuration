@@ -562,6 +562,38 @@
         "type": "github"
       }
     },
+    "nixpkgsContainerStable": {
+      "locked": {
+        "lastModified": 1796288735,
+        "narHash": "sha256-T8KUB70oTLD9fjeCP0yS2gNVD4FiVTParnFUtZy42oI=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "dd3cfcafd3168dacca0c76edcb40f60247041ade",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-26.11",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgsContainerStable_2": {
+      "locked": {
+        "lastModified": 1796288735,
+        "narHash": "sha256-T8KUB70oTLD9fjeCP0yS2gNVD4FiVTParnFUtZy42oI=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "dd3cfcafd3168dacca0c76edcb40f60247041ade",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-26.11",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
     "nixpkgsProduction": {
       "locked": {
         "lastModified": 1796214477,
@@ -1166,17 +1198,18 @@
         "nixpkgs": [
           "nixpkgsStable"
         ],
+        "nixpkgsContainerStable": "nixpkgsContainerStable",
         "nixpkgsUnstable": [
           "nixpkgsUnstable"
         ],
         "ruby-lxc": "ruby-lxc_2"
       },
       "locked": {
-        "lastModified": 1796354984,
-        "narHash": "sha256-jvWHMWOBJFkJrbBh3mr/AKhU4VPAF7+oxjHIdCKo9is=",
+        "lastModified": 1796410923,
+        "narHash": "sha256-lxCmOJNFtlfNqwUoZTETfSNiXnk++3igaU4hkQjLGN4=",
         "owner": "vpsfreecz",
         "repo": "vpsadminos",
-        "rev": "7d55f313f9cfbc84105a6d9a7fccb8aa6f592803",
+        "rev": "ae1f3aa968bad7b36e768bb9defefbea8f5b0b86",
         "type": "github"
       },
       "original": {
@@ -1218,17 +1251,18 @@
         "nixpkgs": [
           "nixpkgsStaging"
         ],
+        "nixpkgsContainerStable": "nixpkgsContainerStable_2",
         "nixpkgsUnstable": [
           "nixpkgsUnstable"
         ],
         "ruby-lxc": "ruby-lxc_4"
       },
       "locked": {
-        "lastModified": 1796354984,
-        "narHash": "sha256-jvWHMWOBJFkJrbBh3mr/AKhU4VPAF7+oxjHIdCKo9is=",
+        "lastModified": 1796410923,
+        "narHash": "sha256-lxCmOJNFtlfNqwUoZTETfSNiXnk++3igaU4hkQjLGN4=",
         "owner": "vpsfreecz",
         "repo": "vpsadminos",
-        "rev": "7d55f313f9cfbc84105a6d9a7fccb8aa6f592803",
+        "rev": "ae1f3aa968bad7b36e768bb9defefbea8f5b0b86",
         "type": "github"
       },
       "original": {
