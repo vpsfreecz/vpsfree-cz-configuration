@@ -1,7 +1,7 @@
 $ORIGIN vpsfree.cz.
 $TTL 1H                  ; default expiration time of all resource records without their own TTL value
 @  IN  SOA  @fqdn@. podpora.vpsfree.cz. (
-              2026111000 ; serial number of this zone file
+              2026120500 ; serial number of this zone file
               1D         ; slave refresh (1 day)
               2H         ; slave retry time in case of a problem (2 hours)
               4W         ; slave expiration time (4 weeks)
@@ -73,7 +73,7 @@ mirror                         IN   AAAA    2a03:3b40:fe:4ca::1
 mx1                            IN   A       37.205.15.53
 mx1                            IN   AAAA    2a03:3b40:fe:1c3::1
 mx2                            IN   A       37.205.11.114
-mx2                            IN   AAAA    2a03:3b40:100::1:95
+mx2                            IN   AAAA    2a03:3b40:101:a9::1
 mxfilter                       IN   A       37.205.10.110
 mxproxy                        IN   A       37.205.9.45
 munin                          IN   CNAME   proxy.prg.vpsfree.cz.
