@@ -1221,11 +1221,11 @@
         "ruby-lxc": "ruby-lxc_2"
       },
       "locked": {
-        "lastModified": 1796413320,
-        "narHash": "sha256-UalA/l/NLerJIr9bfkIlIXXLU/t2WK8tyW2dmMahyy4=",
+        "lastModified": 1796468613,
+        "narHash": "sha256-IxiRLwvV/OZBhvin9uQUadlpJ42jM2tqJfcBQoj+TIU=",
         "owner": "vpsfreecz",
         "repo": "vpsadminos",
-        "rev": "9e45da2f118d5a41dac891c6d70abb47ba6c4eef",
+        "rev": "2681f3ff7f03a18070532bc50b5630d7a5b582fc",
         "type": "github"
       },
       "original": {
@@ -1275,11 +1275,11 @@
         "ruby-lxc": "ruby-lxc_4"
       },
       "locked": {
-        "lastModified": 1796413320,
-        "narHash": "sha256-UalA/l/NLerJIr9bfkIlIXXLU/t2WK8tyW2dmMahyy4=",
+        "lastModified": 1796468613,
+        "narHash": "sha256-IxiRLwvV/OZBhvin9uQUadlpJ42jM2tqJfcBQoj+TIU=",
         "owner": "vpsfreecz",
         "repo": "vpsadminos",
-        "rev": "9e45da2f118d5a41dac891c6d70abb47ba6c4eef",
+        "rev": "2681f3ff7f03a18070532bc50b5630d7a5b582fc",
         "type": "github"
       },
       "original": {
