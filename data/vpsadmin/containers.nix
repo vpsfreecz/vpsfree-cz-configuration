@@ -89,6 +89,15 @@
       name = "node1";
     };
   };
+  "gh-runner5.int.vpsadminos.org" = {
+    node = {
+      domain = "vpsfree.cz";
+      fqdn = "node1.stg.vpsfree.cz";
+      id = 400;
+      location = "stg";
+      name = "node1";
+    };
+  };
   "grafana.int.prg.vpsfree.cz" = {
     node = {
       domain = "vpsfree.cz";
