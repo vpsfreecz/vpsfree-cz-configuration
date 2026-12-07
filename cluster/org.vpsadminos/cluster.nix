@@ -81,6 +81,27 @@
     };
   };
 
+  cluster."org.vpsadminos/int.gh-runner6" = rec {
+    managed = false;
+    spin = "nixos";
+    inputs.channels = [
+      "nixos-stable"
+      "os-staging"
+    ];
+    container.id = 31023;
+    host = {
+      name = "gh-runner6";
+      domain = "int.vpsadminos.org";
+    };
+    addresses.primary = {
+      address = "172.16.4.42";
+      prefix = 32;
+    };
+    services = {
+      node-exporter = { };
+    };
+  };
+
   cluster."org.vpsadminos/int.images" = rec {
     managed = false;
     spin = "nixos";

@@ -98,6 +98,15 @@
       name = "node1";
     };
   };
+  "gh-runner6.int.vpsadminos.org" = {
+    node = {
+      domain = "vpsfree.cz";
+      fqdn = "node23.prg.vpsfree.cz";
+      id = 124;
+      location = "prg";
+      name = "node23";
+    };
+  };
   "grafana.int.prg.vpsfree.cz" = {
     node = {
       domain = "vpsfree.cz";

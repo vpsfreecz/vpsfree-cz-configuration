@@ -1,7 +1,7 @@
 $ORIGIN vpsadminos.org.
 $TTL 1H                  ; default expiration time of all resource records without their own TTL value
 @  IN  SOA  @fqdn@. podpora.vpsfree.cz. (
-              2026120601 ; serial number of this zone file
+              2026120701 ; serial number of this zone file
               1D         ; slave refresh (1 day)
               2H         ; slave retry time in case of a problem (2 hours)
               4W         ; slave expiration time (4 weeks)
@@ -22,6 +22,7 @@ gh-runner2.int                 IN   A       172.16.4.22
 gh-runner3.int                 IN   A       172.16.4.25
 gh-runner4.int                 IN   A       172.16.4.31
 gh-runner5.int                 IN   A       172.16.4.41
+gh-runner6.int                 IN   A       172.16.4.42
 images                         IN   CNAME   vpsadminos.org.
 images.int                     IN   A       172.16.4.15
 iso                            IN   CNAME   vpsadminos.org.
