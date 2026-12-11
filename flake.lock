@@ -1097,11 +1097,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796497952,
-        "narHash": "sha256-+iVVDmf8k26s5KpFUerVPdSGjPONRWT2RIWJdETATeU=",
+        "lastModified": 1796979980,
+        "narHash": "sha256-BiPgMPOs+xWCNqJo4EY5I14nFA+L6slmeVDb/uPnSwg=",
         "owner": "vpsfreecz",
         "repo": "vpsadmin",
-        "rev": "f2192db212dedd32bf4deec631154c3055c757f4",
+        "rev": "e2f040390e5b8052ed2519f24ac1b1614e0cd0ac",
         "type": "github"
       },
       "original": {
