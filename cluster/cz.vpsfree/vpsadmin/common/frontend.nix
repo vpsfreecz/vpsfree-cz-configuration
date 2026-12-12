@@ -181,7 +181,7 @@ in
     };
   };
 
-  vpsadmin.varnish = {
+  vpsadmin.vinyl-cache = {
     enable = true;
 
     bind = {
