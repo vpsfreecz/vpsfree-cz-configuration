@@ -37,6 +37,10 @@ a user, also configure the matching `sms-<user>` receiver in the private sachet
 configuration on both APU gateways and the Alertmanager fallback service.
 Email-only contacts need no SMS setup. The contact registry contains no secrets.
 
+`meetRecipients` additionally receive Jitsi Meet alerts (`type` label starting
+with `meet-`: bridges, master and web probe) by email at warning, critical and
+fatal severity. Team routing, including Telegram and SMS, is unchanged.
+
 Selected recipients receive warning, critical and fatal alerts by email, with
 the normal repeat frequencies and resolved notifications. Critical and fatal
 alerts also use each selected user's configured SMS receiver. Critical SMS

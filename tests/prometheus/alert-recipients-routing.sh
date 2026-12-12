@@ -58,3 +58,17 @@ for fqdn in normal.int.vpsfree.cz unknown.int.vpsfree.cz aitherdev2.int.vpsfree.
 done
 check "$team" alertname=GlobalCritical severity=critical
 check team-mail alertname=GlobalUnknown severity=unknown
+
+# Meet alerts also mail the Meet recipients; team routing is unchanged.
+for type in meet-jvb meet-master meet-web; do
+  check meet-mail,team-mail "type=$type" severity=warning
+  check "meet-mail,$team" "type=$type" severity=critical
+  check "meet-mail,$team" "type=$type" severity=fatal
+  check blackhole "type=$type" severity=none
+  check team-mail "type=$type" severity=unknown
+done
+for type in meet- meetx node; do
+  check team-mail "type=$type" severity=warning
+done
+# A selected machine keeps exclusive routing even for a Meet-typed alert.
+check "$aither" fqdn=aitherdev.int.vpsfree.cz type=meet-jvb severity=warning

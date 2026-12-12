@@ -25,6 +25,9 @@ for job in infra nodes mon meet-jvbs; do
   check "$with_sms" "job=$job" machine_type=vps alertclass=fsavail severity=fatal
   check team-mail "job=$job" machine_type=vps alertclass=fsavail severity=warning
 done
+# Bridge alerts carry type=meet-jvb and additionally reach the Meet recipients.
+check "meet-mail,$with_sms" job=meet-jvbs type=meet-jvb machine_type=vps alertclass=fsavail severity=critical
+check meet-mail,team-mail job=meet-jvbs type=meet-jvb machine_type=vps alertclass=fsavail severity=warning
 check "$with_sms" job=infra machine_type=vps alertclass=cpuload severity=critical
 check "$with_sms" job=infra machine_type=vps severity=critical
 check "$with_sms" machine_type=vps alertclass=fsavail severity=critical
