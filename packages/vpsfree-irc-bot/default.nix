@@ -7,8 +7,8 @@ let
   vpsfbot = fetchFromGitHub {
     owner = "vpsfreecz";
     repo = "vpsfree-irc-bot";
-    rev = "94ac4eb5a7caf0456fff7df86a44cae198463276";
-    sha256 = "sha256-v7m4mhpYs/P23cjiPm6XESAG5jIkoMBq5P1nTs0Lr6g=";
+    rev = "b2379d5c68cdcd19d1314009b7c12e3b56daa8d7";
+    sha256 = "sha256-JTgBsVuL/1F9Wkd4+7A5fRKq/UBJrl3XjT1WXHeeGzM=";
   };
 in
 bundlerEnv {
