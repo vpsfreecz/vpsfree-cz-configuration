@@ -188,6 +188,15 @@ let
     continue = false;
   };
 
+  # Meet operators get Meet alerts by email; continue keeps the team routing.
+  meetRoute = mkMailRoute "meet-mail" // {
+    match_re = {
+      job = "meet-jvbs|meet-jvbs-ping|meet-master|meet-web-vpsfree";
+      severity = "warning|critical|fatal";
+      type = "meet-jvb|meet-master|meet-web";
+    };
+  };
+
   teamRoutes = [
     (mkMailRoute "team-mail")
     {
@@ -395,11 +404,12 @@ in
           repeat_interval = "4h";
           receiver = "team-mail";
 
-          routes = selectedSubjectRoutes ++ selectedHostRoutes ++ teamRoutes;
+          routes = selectedSubjectRoutes ++ selectedHostRoutes ++ [ meetRoute ] ++ teamRoutes;
         };
 
         receivers = [
           (mkMailReceiver "team-mail" confData.monitoring.teamRecipients)
+          (mkMailReceiver "meet-mail" confData.monitoring.meetRecipients)
           {
             name = "team-telegram";
             telegram_configs = [

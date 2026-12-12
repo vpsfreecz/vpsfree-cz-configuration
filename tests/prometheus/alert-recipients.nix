@@ -90,6 +90,14 @@ let
     ) (throw "Missing route ${fqdn}") alerter.route.routes;
   email = name: (builtins.head (receiver name).email_configs).to;
   receiverNames = map (r: r.name) alerter.receivers;
+  meetEmail = "novotny@marnov.cz";
+  meetEmailReceivers = lib.filter (
+    r: builtins.any (c: builtins.elem meetEmail (lib.splitString "," c.to)) (r.email_configs or [ ])
+  ) alerter.receivers;
+  subjectRoutes = lib.filter (r: (r.match.node_fqdn or "") != "") alerter.route.routes;
+  hostRoutes = lib.filter (r: (r.match or { }) ? fqdn) alerter.route.routes;
+  meetRoutes = lib.filter (r: (r.receiver or "") == "meet-mail") alerter.route.routes;
+  routePrefix = subjectRoutes ++ hostRoutes ++ meetRoutes;
   nodeCopies = lib.filter (m: m.metaConfig.host.fqdn == node.host.fqdn) (
     confLib.getClusterMachines cluster
   );
@@ -160,13 +168,28 @@ assert email "team-mail" == "aither@havefun.cz,snajpa@snajpa.net,monitoring@kerr
 assert email "machine-mail-aitherdev.int.vpsfree.cz" == "aither@havefun.cz";
 assert email "machine-mail-node19.prg.vpsfree.cz" == "aither@havefun.cz,snajpa@snajpa.net";
 assert email "machine-mail-mail-only.int.vpsfree.cz" == "monitoring@kerrycze.net";
+assert
+  meetEmailReceivers == [
+    {
+      name = "meet-mail";
+      email_configs = [
+        {
+          to = meetEmail;
+          send_resolved = true;
+        }
+      ];
+    }
+  ];
+assert builtins.length meetRoutes == 1;
+assert lib.take (builtins.length routePrefix) alerter.route.routes == routePrefix;
+assert (builtins.elemAt alerter.route.routes (builtins.length routePrefix)).receiver == "team-mail";
+assert builtins.all (r: !r.continue) (subjectRoutes ++ hostRoutes);
 assert builtins.all (
   r: builtins.all (c: c.send_resolved) (r.email_configs or [ ])
 ) alerter.receivers;
 assert checkSms (hostRoute "aitherdev.int.vpsfree.cz") "aither";
 assert checkSms (hostRoute "node19.prg.vpsfree.cz") "aither";
 assert checkSms (hostRoute "node19.prg.vpsfree.cz") "snajpa";
-assert builtins.all (r: !((r.match or { }) ? fqdn) || !r.continue) alerter.route.routes;
 pkgs.runCommand "alert-recipients" { nativeBuildInputs = [ pkgs.prometheus-alertmanager ]; } ''
   amtool check-config ${routeFile}
   export ALERTMANAGER_CONFIG=${routeFile}

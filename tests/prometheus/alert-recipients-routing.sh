@@ -58,3 +58,33 @@ for fqdn in normal.int.vpsfree.cz unknown.int.vpsfree.cz aitherdev2.int.vpsfree.
 done
 check "$team" alertname=GlobalCritical severity=critical
 check team-mail alertname=GlobalUnknown severity=unknown
+
+# Current Meet producers add email, including when a frequency child matches.
+check meet-mail,team-mail alertname=MeetJvbExporterDown job=meet-jvbs type=meet-jvb severity=warning
+check meet-mail,team-mail alertname=MeetJvbDown job=meet-jvbs-ping type=meet-jvb severity=warning frequency=5m
+check meet-mail,team-mail alertname=MeetWebDown job=meet-web-vpsfree type=meet-web severity=warning frequency=5m
+meet_master=(alertname=MeetNoOperationalBridges job=meet-master type=meet-master frequency=5m)
+check meet-mail,team-mail "${meet_master[@]}" severity=warning
+for severity in critical fatal; do
+  check "meet-mail,$team" "${meet_master[@]}" "severity=$severity"
+done
+check blackhole "${meet_master[@]}" severity=none
+check team-mail "${meet_master[@]}" severity=unknown
+check team-mail "${meet_master[@]}"
+
+# Both exact labels are required, even for an alert named after a Meet rule.
+check team-mail alertname=MeetJvbDown job=meet-jvbs-ping severity=warning
+check team-mail alertname=MeetJvbDown type=meet-jvb severity=warning
+for job in infra meet-jvbs-ping-extra; do
+  check team-mail "job=$job" type=meet-jvb severity=warning
+done
+for type in meet- meetx meet-other meet-jvb-extra node; do
+  check team-mail job=meet-jvbs "type=$type" severity=warning
+done
+
+# Exclusive subject and host matches stop the additive route.
+check "$aither" fqdn=aitherdev.int.vpsfree.cz "${meet_master[@]}" severity=warning
+check "$multi,sms-aither,sms-snajpa" fqdn=aitherdev.int.vpsfree.cz \
+  node_fqdn=node19.prg.vpsfree.cz "${meet_master[@]}" severity=critical
+check "meet-mail,$team" fqdn=aitherdev.int.vpsfree.cz \
+  node_fqdn=normal.int.vpsfree.cz "${meet_master[@]}" severity=critical

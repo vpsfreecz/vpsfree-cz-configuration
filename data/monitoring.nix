@@ -5,6 +5,9 @@
     "kerrycze"
   ];
 
+  # Additional recipients for the Meet mail route.
+  meetRecipients = [ "novmar" ];
+
   users = {
     aither = {
       email = "aither@havefun.cz";
@@ -21,5 +24,6 @@
       };
     };
     kerrycze.email = "monitoring@kerrycze.net";
+    novmar.email = "novotny@marnov.cz";
   };
 }

@@ -25,6 +25,13 @@ for job in infra nodes mon meet-jvbs; do
   check "$with_sms" "job=$job" machine_type=vps alertclass=fsavail severity=fatal
   check team-mail "job=$job" machine_type=vps alertclass=fsavail severity=warning
 done
+# Bridge alerts carry type=meet-jvb and additionally reach the Meet recipients.
+check "meet-mail,$with_sms" job=meet-jvbs type=meet-jvb machine_type=vps alertclass=fsavail severity=critical
+amtool config routes test --config.file="$ALERTMANAGER_CONFIG" \
+  --verify.receivers=meet-mail,team-mail alertname=FilesystemLowFreeSpace instance=test:9100 \
+  frequency=hourly job=meet-jvbs type=meet-jvb machine_type=vps alertclass=fsavail severity=warning
+check team-mail job=infra type=meet-jvb machine_type=vps alertclass=fsavail severity=warning
+check team-mail job=meet-jvbs type=node machine_type=vps alertclass=fsavail severity=warning
 check "$with_sms" job=infra machine_type=vps alertclass=cpuload severity=critical
 check "$with_sms" job=infra machine_type=vps severity=critical
 check "$with_sms" machine_type=vps alertclass=fsavail severity=critical

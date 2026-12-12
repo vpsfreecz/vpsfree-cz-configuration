@@ -47,6 +47,18 @@ a user, also configure the matching `sms-<user>` receiver in the private sachet
 configuration on both APU gateways and the Alertmanager fallback service.
 Email-only contacts need no SMS setup. The contact registry contains no secrets.
 
+`meetRecipients` receive an additional email for warning, critical and fatal
+alerts whose `job` is `meet-jvbs`, `meet-jvbs-ping`, `meet-master` or
+`meet-web-vpsfree` and whose `type` is `meet-jvb`, `meet-master` or `meet-web`.
+This includes filesystem warnings with both labels. Exclusive machine routes
+take precedence. Other matching alerts also follow the usual team routing,
+including Telegram and SMS where configured. Alertmanager applies the common
+inhibition rules, sends resolved notifications and groups mail by alert name
+and alias on a two-minute interval. The default repeat interval is four hours.
+`frequency=hourly` repeats after one hour. `frequency=5m` normally repeats
+after six minutes because Alertmanager checks for repeats on the two-minute
+group interval.
+
 Selected recipients receive warning, critical and fatal alerts by email, with
 the normal repeat frequencies and resolved notifications. Critical and fatal
 alerts also use each selected user's configured SMS receiver. Critical SMS
