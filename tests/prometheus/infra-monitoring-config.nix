@@ -282,9 +282,16 @@ let
         clusterconf.alerter.enable = true;
       };
     }).config.content.services.prometheus.alertmanager.configuration;
+  # Team routes: not machine-scoped, not the additive Meet route
   routes = lib.filter (
-    route: !((route.match or { }) ? fqdn) && !((route.match or { }) ? node_fqdn)
+    route:
+    !((route.match or { }) ? fqdn)
+    && !((route.match or { }) ? node_fqdn)
+    && (route.receiver or "") != "meet-mail"
   ) alerter.route.routes;
+  meetRoute = lib.findFirst (
+    route: (route.receiver or "") == "meet-mail"
+  ) (throw "Missing meet-mail route") alerter.route.routes;
   mail = builtins.elemAt routes 0;
   telegram = builtins.elemAt routes 1;
   smsAither = builtins.elemAt routes 2;
@@ -339,6 +346,7 @@ assert !(builtins.tryEval (metadataFixture "invalid")).success;
 assert checkMonitor "cz.vpsfree/containers/prg/int.mon1";
 assert checkMonitor "cz.vpsfree/containers/prg/int.mon2";
 assert builtins.length routes == 5;
+assert meetRoute.continue && meetRoute.match_re.type == "meet-.+";
 assert
   none == {
     match.severity = "none";

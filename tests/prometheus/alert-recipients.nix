@@ -160,6 +160,7 @@ assert email "team-mail" == "aither@havefun.cz,snajpa@snajpa.net,monitoring@kerr
 assert email "machine-mail-aitherdev.int.vpsfree.cz" == "aither@havefun.cz";
 assert email "machine-mail-node19.prg.vpsfree.cz" == "aither@havefun.cz,snajpa@snajpa.net";
 assert email "machine-mail-mail-only.int.vpsfree.cz" == "monitoring@kerrycze.net";
+assert email "meet-mail" == "novotny@marnov.cz";
 assert builtins.all (
   r: builtins.all (c: c.send_resolved) (r.email_configs or [ ])
 ) alerter.receivers;

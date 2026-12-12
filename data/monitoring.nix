@@ -5,6 +5,9 @@
     "kerrycze"
   ];
 
+  # Also mailed for Jitsi Meet alerts (type="meet-*"), in addition to team routing
+  meetRecipients = [ "novmar" ];
+
   users = {
     aither = {
       email = "aither@havefun.cz";
@@ -21,5 +24,6 @@
       };
     };
     kerrycze.email = "monitoring@kerrycze.net";
+    novmar.email = "novotny@marnov.cz";
   };
 }
