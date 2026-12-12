@@ -206,6 +206,7 @@ in
               ];
               default_branch_only = true;
               ignored_users = [ "github-actions[bot]" ];
+              ignore_pushes_modifying_only."*/*" = "flake.lock";
             };
             "#vpsadminos" = [
               "vpsfreecz/confctl"
