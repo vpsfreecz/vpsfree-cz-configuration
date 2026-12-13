@@ -23,7 +23,7 @@
     tags = [
       "vpsadmin"
       "webui"
-      "manual-update"
+      "auto-update"
     ];
     healthChecks = import ../../../../health-checks/vpsadmin-webui.nix;
   };
