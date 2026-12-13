@@ -1,5 +1,7 @@
 # Operations
 
+- [Porting to a new NixOS release](porting.md)
+
 ## Logging
 
 - [Central syslog exporter](syslog-exporter.md): package preparation, FIFO
