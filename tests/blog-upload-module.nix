@@ -66,6 +66,8 @@ let
     c:
     lib.any (a: !a.assertion && lib.hasInfix "external runtime deployment key" a.message) c.assertions;
   service = enabled.systemd.services.blog-upload.serviceConfig;
+  uploadUnit = enabled.systemd.services.blog-upload;
+  uploadUnitText = enabled.systemd.units."blog-upload.service".text;
   route = c: c.services.nginx.virtualHosts.blog-front-cs.locations."= /_deploy/blog";
   generated =
     c:
@@ -92,6 +94,7 @@ let
 
 in
 assert !(disabled.systemd.services ? blog-upload);
+assert !(disabled.systemd.targets ? blog-publication);
 assert !(disabled.systemd.services ? blog-release-prune);
 assert enabled.systemd.services.blog-release-prune.serviceConfig.User == "blog-release";
 assert !(enabled.systemd.services.blog-release-prune.serviceConfig ? LoadCredential);
@@ -112,14 +115,22 @@ assert (route storageOnly).return == "404";
 assert enabled.networking.firewall.extraCommands == disabled.networking.firewall.extraCommands;
 assert enabled.networking.firewall.allowedTCPPorts == disabled.networking.firewall.allowedTCPPorts;
 assert service.User == "blog-release" && service.Group == "blog-release";
+assert service.Type == "notify" && service.NotifyAccess == "main";
 assert service.LoadCredential == [ "deployment-key:/run/secrets/blog-deployment" ];
 assert
   service.ReadWritePaths == [
     "/var/lib/blog"
-    "/var/lib/blog-control/transaction.lock"
+    "/var/lib/blog-control"
   ];
 assert service.NoNewPrivileges && service.ProtectSystem == "strict" && service.ProtectHome;
 assert lib.hasInfix "--secret-file %d/deployment-key" service.ExecStart;
+assert lib.hasInfix "automatic-startup" service.ExecStartPost;
+assert uploadUnit.requiredBy == [ "blog-publication.target" ];
+assert uploadUnit.partOf == [ "blog-publication.target" ];
+assert uploadUnit.before == [ "blog-publication.target" ];
+assert lib.hasInfix "Type=notify" uploadUnitText;
+assert lib.hasInfix "ExecStartPost=+" uploadUnitText;
+assert lib.hasInfix "PartOf=blog-publication.target" uploadUnitText;
 assert
   !(enabled.systemd.services ? blog-webhook) && !(enabled.systemd.services ? blog-webhook-work);
 assert

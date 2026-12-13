@@ -82,6 +82,16 @@ class Server(ThreadingHTTPServer):
         pass
 
 
+def notify_ready():
+    address = os.environ.get('NOTIFY_SOCKET')
+    release.require(address, 'systemd readiness socket is unavailable')
+    if address.startswith('@'):
+        address = '\0' + address[1:]
+    with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as notifier:
+        notifier.connect(address)
+        notifier.sendall(b'READY=1\nSTATUS=Blog upload policy verified and listener bound')
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
@@ -161,7 +171,9 @@ def main():
     release.require(32 <= len(key) <= 4096, 'Deployment key must contain 32 to 4096 exact bytes')
     publication = release.Publication()
     publication.policy()
-    Server(('127.0.0.1', 8091), key, publication).serve_forever()
+    server = Server(('127.0.0.1', 8091), key, publication)
+    notify_ready()
+    server.serve_forever()
 
 
 if __name__ == '__main__':

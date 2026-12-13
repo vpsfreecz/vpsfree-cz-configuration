@@ -129,9 +129,10 @@ change control state. The immutable policy fixes authority version, repository,
 workflow path and state root, and binds the helper implementation. The active
 policy reference must match the compiled helper. Before committing an upload,
 the helper checks the current system and policy against the root-owned resume
-record. A receiver can survive a system switch and accept uploads after the
-operator verifies and explicitly resumes the new system, provided its compiled
-policy is still selected. A changed policy requires the normal service update.
+record. The publisher reports ready only after loading its credential, validating
+that policy and binding its local listener. A root post-start check then admits
+the exact selected system. A changed policy therefore takes effect with the
+normal publisher restart.
 
 ## Ordering, durability and maintenance
 
@@ -173,11 +174,31 @@ Enter waits for an in-flight pointer transaction and blocks further commits
 while publication is paused. A request already receiving or staging content may
 finish after an explicit resume if the selected policy, control state and upload
 ordering permit it. Exit reconciles receipts and resumes only the selected
-policy/system; it enqueues nothing. The native pre-switch check requires pause
-when prior publication exists, including when the candidate disables
-publication. A failed switch never resumes
-automatically; switching to older software also requires compatible target
-activation and control-state checks.
+policy/system; it enqueues nothing. Manual entry and rollback always replace an
+automatic transition, so a deployment never clears an operator pause.
+
+Routine `switch` and `test` deployments need no manual maintenance step. The
+native pre-switch check takes the stable publication lock, waits for an in-flight
+commit, records the exact source and candidate systems, and pauses publication.
+NixOS then stops only the blog publisher through `blog-publication.target`. After
+activation, systemd starts the publisher and waits for its readiness signal.
+Automatic resume also requires a successful native activation for this boot
+and attempt, with the running policy and selected generation matching the
+recorded candidate. The blog host observes the native activation result and
+returns the original exit status to NixOS. NixOS can select the candidate and
+start its units after an activation failure. The publisher can answer requests
+in that state and the automatic pause still blocks uploads. `maintenance-exit`
+checks that no NixOS switch is running before recovering the verified source
+or destination. After a reboot, recovery also works before the native lock
+file has been created.
+
+`boot`, `check` and dry activation do not change the running publication state.
+At an actual boot, the selected generation must also match NixOS's immutable
+`/run/booted-system` identity. A root-owned, once-per-boot decision permits the
+ready publisher to reconcile a valid prior resumed record. Fresh installs,
+manual pauses, rollback pauses, malformed records and disabled publication stay
+paused. Restarting the service later in the same boot cannot reuse the boot
+decision to admit a different record.
 
 `rollback --release KEY --expected-current DIGEST` is root-only and first
 persists pause, then validates/selects the retained release as a separate

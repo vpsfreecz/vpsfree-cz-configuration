@@ -7,6 +7,7 @@ import json
 import hashlib
 import hmac
 import os
+import socket
 import sys
 sys.dont_write_bytecode = True
 from pathlib import Path
@@ -76,6 +77,28 @@ class Protocol(unittest.TestCase):
             with self.assertRaises(receiver.UploadError): receiver.authenticate(method, path, headers, KEY)
         with self.assertRaises(receiver.UploadError): receiver.authenticate('POST', receiver.PATH, headers, b'wrong')
 
+    def test_readiness_is_sent_only_to_the_supplied_systemd_socket(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = str(Path(temporary) / 'notify.sock')
+            with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as listener:
+                listener.bind(path)
+                listener.settimeout(1)
+                with patch.dict(os.environ, {'NOTIFY_SOCKET': path}):
+                    receiver.notify_ready()
+                self.assertEqual(
+                    listener.recv(512),
+                    b'READY=1\nSTATUS=Blog upload policy verified and listener bound')
+        with patch.dict(os.environ, {}, clear=True), self.assertRaisesRegex(
+                receiver.release.Rejected, 'readiness socket'):
+            receiver.notify_ready()
+
+    def test_server_keeps_the_bounded_synchronous_runtime_contract(self):
+        server = receiver.Server(('127.0.0.1', 0), KEY, object())
+        self.addCleanup(server.server_close)
+        self.assertEqual(server.key, KEY)
+        self.assertEqual(server.request_queue_size, 8)
+        self.assertFalse(server.busy.locked())
+
     def handler(self, body, headers=None, publisher=None, busy=False, server=None, stream=None):
         from types import SimpleNamespace
         import threading
@@ -111,8 +134,7 @@ class Protocol(unittest.TestCase):
             pub.system.unlink()
             pub.system.symlink_to(generation)
             if resume:
-                selected = receiver.release.Publication(pub.compiled, pub.active, pub.system, pub.control, pub.owner, pub.root)
-                selected.exit(pub.root)
+                pub.exit(pub.root)
         return generation
 
     def test_authentication_and_busy_refusals_do_not_publish_or_read(self):
@@ -140,9 +162,8 @@ class Protocol(unittest.TestCase):
         self.assertEqual(self.handler(second, self.headers(second, '2'), server=server)[0][0], 503)
         receiver.release.atomic_json(pub.control / 'state.json', old_control)
         self.assertEqual(self.handler(second, self.headers(second, '2'), server=server)[0][0], 503)
-        selected = receiver.release.Publication(pub.compiled, pub.active, pub.system, pub.control, pub.owner, pub.root)
         with patch.object(receiver.release.os, 'geteuid', return_value=0), patch.object(receiver.release, 'content_as_release', side_effect=lambda action: action()):
-            selected.exit(pub.root)
+            pub.exit(pub.root)
         self.assertEqual(self.handler(second, self.headers(second, '2'), server=server)[0][0], 200)
         self.assertIs(server.publication, pub)
         self.assertEqual(pub.compiled.read_bytes(), policy)
@@ -200,7 +221,8 @@ class Protocol(unittest.TestCase):
         data = json.loads(pub.compiled.read_text()); data['keep_releases'] += 1
         replacement.write_bytes(receiver.release.encode(data)); replacement.chmod(0o444)
         pub.active.unlink(); pub.active.symlink_to(replacement)
-        selected = receiver.release.Publication(replacement, pub.active, pub.system, pub.control, pub.owner, pub.root)
+        selected = receiver.release.Publication(replacement, pub.active, pub.system, pub.control,
+                                                pub.owner, pub.root, switch_lock=pub.switch_lock)
         with patch.object(receiver.release.os, 'geteuid', return_value=0), patch.object(receiver.release, 'content_as_release', side_effect=lambda action: action()):
             selected.exit(pub.root)
         self.assertEqual(self.handler(body, server=server, stream=stream)[0][0], 409)

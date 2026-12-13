@@ -7,6 +7,11 @@
 let
   cfg = config.services.vpsfree-static-blog;
   source = cfg.sourcePackage;
+  releaseHelper = pkgs.writeShellApplication {
+    name = "blog-static-release";
+    runtimeInputs = [ pkgs.python3 ];
+    text = ''exec python3 ${source}/blog-static-release.py "$@"'';
+  };
   helper = pkgs.writeShellApplication {
     name = "blog-upload";
     runtimeInputs = [ pkgs.python3 ];
@@ -35,14 +40,23 @@ in
         error_log /dev/null;
       '';
     };
+    systemd.targets.blog-publication = {
+      description = "Verified static blog publication";
+      wantedBy = [ "multi-user.target" ];
+      unitConfig.X-StopOnReconfiguration = true;
+    };
     systemd.services.blog-upload = {
       description = "Validate and durably select signed blog uploads";
-      wantedBy = [ "multi-user.target" ];
+      requiredBy = [ "blog-publication.target" ];
+      partOf = [ "blog-publication.target" ];
+      before = [ "blog-publication.target" ];
       after = [
         "network.target"
         "systemd-tmpfiles-setup.service"
       ];
       serviceConfig = {
+        Type = "notify";
+        NotifyAccess = "main";
         User = "blog-release";
         Group = "blog-release";
         UMask = "0077";
@@ -50,13 +64,14 @@ in
           "deployment-key:${if cfg.publication.secretFile == null then "" else cfg.publication.secretFile}"
         ];
         ExecStart = "${helper}/bin/blog-upload --secret-file %d/deployment-key";
+        ExecStartPost = "+${releaseHelper}/bin/blog-static-release automatic-startup";
         NoNewPrivileges = true;
         PrivateTmp = true;
         ProtectSystem = "strict";
         ProtectHome = true;
         ReadWritePaths = [
           "/var/lib/blog"
-          "/var/lib/blog-control/transaction.lock"
+          "/var/lib/blog-control"
         ];
         RestrictAddressFamilies = [
           "AF_INET"

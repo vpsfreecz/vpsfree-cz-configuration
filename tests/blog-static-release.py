@@ -76,9 +76,41 @@ def publication_fixture(base, module=release):
     active.symlink_to(policy)
     generation = base / 'generation-1'
     generation.mkdir()
+    (generation / 'etc').mkdir()
+    (generation / 'etc/blog-release-policy.json').symlink_to(policy)
     system = base / 'current-system'
     system.symlink_to(generation)
-    return module.Publication(policy, active, system, control, os.getuid(), state), state
+    boot_control = base / 'boot-control.json'
+    boot_id = base / 'boot-id'
+    boot_id.write_text('01234567-89ab-cdef-0123-456789abcdef\n')
+    switch_lock = base / 'switch.lock'
+    switch_lock.touch(mode=0o600)
+    booted_system = base / 'booted-system'
+    booted_system.symlink_to(generation)
+    return module.Publication(
+        policy, active, system, control, os.getuid(), state,
+        boot_control, boot_id, switch_lock, booted_system, base / 'activation.json'), state
+
+
+def candidate_system(publication, name='generation-2', enabled=True, changed=False):
+    system = publication.system.parent / name
+    system.mkdir()
+    (system / 'etc').mkdir()
+    policy = publication.compiled
+    if changed:
+        policy = system / 'policy.json'
+        data = json.loads(publication.compiled.read_text())
+        data.update(enabled=enabled, keep_releases=data['keep_releases'] + 1)
+        policy.write_bytes(release.encode(data))
+        policy.chmod(0o444)
+    elif not enabled:
+        policy = system / 'policy.json'
+        data = json.loads(publication.compiled.read_text())
+        data['enabled'] = False
+        policy.write_bytes(release.encode(data))
+        policy.chmod(0o444)
+    (system / 'etc/blog-release-policy.json').symlink_to(policy)
+    return system, policy
 
 
 class Artifact(unittest.TestCase):
@@ -492,6 +524,304 @@ class Durability(unittest.TestCase):
                             release._switch(root, key, lambda: True, expected)
                 self.assertEqual(release.current_state(root)[2], expected)
                 self.assertFalse((root / 'receipts/pending.json').exists())
+
+
+class DeploymentLifecycle(unittest.TestCase):
+    """Local publication-control fixture; never activates a NixOS system."""
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.pub, self.root = publication_fixture(temporary.name)
+        with patch.object(release.os, 'geteuid', return_value=0), \
+             patch.object(release, 'content_as_release', side_effect=lambda action: action()):
+            self.pub.exit(self.root)
+
+    def root_call(self, action):
+        with patch.object(release.os, 'geteuid', return_value=0), \
+             patch.object(release, 'content_as_release', side_effect=lambda operation: operation()):
+            return action()
+
+    def select(self, system, policy):
+        self.pub.system.unlink()
+        self.pub.system.symlink_to(system)
+        self.pub.active.unlink()
+        self.pub.active.symlink_to(policy)
+        return self.pub.selected(system, self.pub.active)
+
+    def activate(self, system, policy, *, boot=False, status=0):
+        attempt = self.root_call(lambda: self.pub.begin_activation(system))
+        # Native NixOS can publish these links and start units even on failure.
+        selected = self.select(system, policy)
+        if boot:
+            selected.booted_system.unlink()
+            selected.booted_system.symlink_to(system)
+        if status == 0:
+            self.root_call(lambda: selected.complete_activation(system, attempt))
+        return selected
+
+    def prepare(self, system, action='switch', publication=None):
+        return self.root_call(lambda: release.check_maintenance(
+            system, action, publication or self.pub))
+
+    def assert_live_activation(self, action, changed):
+        candidate, policy = candidate_system(
+            self.pub, 'generation-' + action, changed=changed)
+        source = self.pub.identity()
+        result = self.prepare(candidate, action)
+        self.assertEqual(result['mode'], 'automatic-pause')
+        control = self.pub.control_state()
+        self.assertTrue(control['paused'])
+        self.assertEqual(control['automatic']['source'], source)
+        selected = self.activate(candidate, policy)
+        resumed = self.root_call(lambda: selected.automatic_startup(self.root))
+        self.assertEqual(resumed, {'mode': 'resumed', **selected.identity()})
+        self.assertEqual(selected.control_state(), {
+            'schema': 2, 'paused': False, **selected.identity()})
+
+    def test_switch_pauses_then_resumes_same_policy(self):
+        self.assert_live_activation('switch', changed=False)
+
+    def test_test_action_pauses_then_resumes_changed_policy(self):
+        self.assert_live_activation('test', changed=True)
+
+    def test_exact_failed_transition_can_retry_but_not_change_destination(self):
+        candidate, _ = candidate_system(self.pub)
+        first = self.prepare(candidate)
+        self.assertEqual(self.prepare(candidate), first)
+        different, _ = candidate_system(self.pub, 'generation-different', changed=True)
+        with self.assertRaisesRegex(release.Rejected, 'retry changed destination'):
+            self.prepare(different)
+        self.assertEqual(self.pub.control_state()['automatic'], {
+            key: first[key] for key in ('schema', 'kind', 'source', 'destination')
+        })
+
+    def test_boot_check_and_dry_actions_do_not_change_control(self):
+        candidate, _ = candidate_system(self.pub)
+        before = (self.pub.control / 'state.json').read_bytes()
+        for action in ('boot', 'check', 'dry-activate'):
+            self.assertEqual(self.prepare(candidate, action)['mode'], 'unchanged')
+            self.assertEqual((self.pub.control / 'state.json').read_bytes(), before)
+        with self.assertRaisesRegex(release.Rejected, 'Unknown NixOS'):
+            self.prepare(candidate, 'activate')
+
+    def test_actual_boot_uses_once_per_boot_verified_predecessor(self):
+        candidate, policy = candidate_system(self.pub, changed=True)
+        before = self.pub.control_state()
+        self.prepare(candidate, 'boot')
+        selected = self.activate(candidate, policy, boot=True)
+        self.assertEqual(self.root_call(lambda: selected.automatic_startup(self.root))['mode'], 'resumed')
+        decision = json.loads(selected.boot_control.read_text())
+        self.assertEqual(decision['destination'], selected.identity())
+        self.assertEqual(decision['status'], 'complete')
+        self.assertNotEqual(before['system'], selected.control_state()['system'])
+        self.assertEqual(self.root_call(selected.boot_prepare), decision)
+        self.assertEqual(self.root_call(lambda: selected.automatic_startup(self.root))['mode'], 'resumed')
+
+    def test_boot_never_enrolls_initial_manual_or_malformed_control(self):
+        candidate, policy = candidate_system(self.pub, changed=True)
+        selected = self.activate(candidate, policy, boot=True)
+        for control in (
+                {'schema': 2, 'paused': True},
+                {'schema': 2, 'paused': True, 'automatic': {'schema': 0}},
+                {'schema': 2, 'paused': False, 'policy_sha256': '0' * 64,
+                 'system': str(self.pub.system.parent / 'missing')}):
+            release.atomic_json(selected.control / 'state.json', control)
+            if selected.boot_control.exists():
+                selected.boot_control.unlink()
+            self.root_call(selected.boot_prepare)
+            if control.get('automatic'):
+                with self.assertRaisesRegex(release.Rejected, 'automatic maintenance'):
+                    self.root_call(lambda: selected.automatic_startup(self.root))
+            elif control['paused']:
+                self.assertEqual(
+                    self.root_call(lambda: selected.automatic_startup(self.root)),
+                    {'mode': 'manual-pause'})
+            else:
+                with self.assertRaisesRegex(release.Rejected, 'unavailable'):
+                    self.root_call(lambda: selected.automatic_startup(self.root))
+
+    def test_legacy_control_replacement_cannot_turn_live_switch_into_boot(self):
+        candidate, policy = candidate_system(self.pub)
+        source = self.pub.control_state()
+        self.prepare(candidate)
+        release.atomic_json(self.pub.control / 'state.json', source)
+        selected = self.activate(candidate, policy)
+        with self.assertRaisesRegex(release.Rejected, 'outside boot'):
+            self.root_call(lambda: selected.automatic_startup(self.root))
+
+    def test_disabled_destination_can_carry_exact_automatic_predecessor(self):
+        disabled, disabled_policy = candidate_system(self.pub, 'generation-disabled', enabled=False)
+        self.prepare(disabled)
+        disabled_pub = self.select(disabled, disabled_policy)
+        self.assertTrue(disabled_pub.control_state()['paused'])
+        enabled, enabled_policy = candidate_system(
+            disabled_pub, 'generation-reenabled', enabled=True, changed=True)
+        carried = self.prepare(enabled, publication=disabled_pub)
+        self.assertEqual(carried['source'], disabled_pub.identity(enabled=False))
+        selected = self.activate(enabled, enabled_policy)
+        self.assertEqual(
+            self.root_call(lambda: selected.automatic_startup(self.root))['mode'],
+            'resumed')
+
+    def test_manual_pause_wins_before_or_after_activation(self):
+        candidate, policy = candidate_system(self.pub)
+        self.prepare(candidate)
+        self.root_call(self.pub.enter)
+        self.assertEqual(self.pub.control_state(), {'schema': 2, 'paused': True})
+        selected = self.activate(candidate, policy)
+        self.assertEqual(
+            self.root_call(lambda: selected.automatic_startup(self.root)),
+            {'mode': 'manual-pause'})
+        self.assertEqual(selected.control_state(), {'schema': 2, 'paused': True})
+
+    def test_transition_waits_for_commit_lock_and_failed_start_stays_paused(self):
+        candidate, _ = candidate_system(self.pub)
+        entered = threading.Event()
+        release_lock = threading.Event()
+        result = []
+
+        def commit():
+            with self.pub.lock():
+                entered.set()
+                release_lock.wait(2)
+
+        def prepare():
+            result.append(self.prepare(candidate))
+
+        writer = threading.Thread(target=commit)
+        checker = threading.Thread(target=prepare)
+        writer.start()
+        self.assertTrue(entered.wait(1))
+        checker.start()
+        time.sleep(0.05)
+        self.assertTrue(checker.is_alive())
+        self.assertFalse(self.pub.control_state()['paused'])
+        release_lock.set()
+        writer.join(1)
+        checker.join(1)
+        self.assertFalse(writer.is_alive() or checker.is_alive())
+        self.assertEqual(result[0]['mode'], 'automatic-pause')
+        self.assertTrue(self.pub.control_state()['paused'])
+
+    def test_failed_live_activate_stays_paused_even_when_units_start_on_candidate(self):
+        candidate, policy = candidate_system(self.pub, changed=True)
+        self.prepare(candidate)
+        previous = self.activate(candidate, policy)
+        self.assertTrue(previous.successful_activation(previous.identity()))
+        # A failed same-generation retry must supersede an unused success.
+        selected = self.activate(candidate, policy, status=1)
+        self.assertEqual(self.pub.system.resolve(), candidate)
+        before = selected.control_state()
+        self.assertEqual(self.root_call(lambda: selected.automatic_startup(self.root)),
+                         {'mode': 'activation-unverified'})
+        self.assertTrue(before['paused'])
+        self.assertEqual(selected.control_state(), before)
+        retry = self.activate(candidate, policy)
+        self.assertEqual(self.root_call(lambda: retry.automatic_startup(self.root))['mode'], 'resumed')
+
+    def test_failed_boot_activate_does_not_claim_boot_decision(self):
+        candidate, policy = candidate_system(self.pub, changed=True)
+        before = self.pub.control_state()
+        selected = self.activate(candidate, policy, boot=True, status=1)
+        self.assertEqual(self.pub.system.resolve(), candidate)
+        self.assertTrue(selected.booted_identity(selected.identity()))
+        self.assertEqual(self.root_call(lambda: selected.automatic_startup(self.root)),
+                         {'mode': 'activation-unverified'})
+        self.assertEqual(selected.control_state(), before)
+        self.assertFalse(selected.boot_control.exists())
+        with self.assertRaises(release.Paused):
+            selected.allowed()
+
+    def test_new_switch_and_attempt_discard_stale_activation_success(self):
+        system = self.pub.system.resolve()
+        selected = self.activate(system, self.pub.compiled)
+        identity = selected.identity()
+        self.assertTrue(selected.successful_activation(identity))
+        self.prepare(system)
+        self.assertFalse(selected.successful_activation(identity))
+        self.assertEqual(self.root_call(lambda: selected.automatic_startup(self.root)),
+                         {'mode': 'activation-unverified'})
+        first = self.root_call(lambda: selected.begin_activation(system))
+        second = self.root_call(lambda: selected.begin_activation(system))
+        self.assertNotEqual(first, second)
+        with self.assertRaisesRegex(release.Rejected, 'superseded'):
+            self.root_call(lambda: selected.complete_activation(system, first))
+        self.root_call(lambda: selected.complete_activation(system, second))
+        self.assertTrue(selected.successful_activation(identity))
+        selected.boot_id.write_text('abcdef01-2345-6789-abcd-ef0123456789\n')
+        self.assertFalse(selected.successful_activation(identity))
+
+    def test_manual_recovery_cannot_reopen_source_during_switch(self):
+        candidate, _ = candidate_system(self.pub)
+        self.prepare(candidate)
+        lock = self.pub.switch_lock.open('r+')
+        self.addCleanup(lock.close)
+        release.fcntl.flock(lock, release.fcntl.LOCK_EX)
+        with self.assertRaisesRegex(release.Paused, 'still running'):
+            self.root_call(lambda: self.pub.exit(self.root))
+        release.fcntl.flock(lock, release.fcntl.LOCK_UN)
+        self.assertEqual(self.root_call(lambda: self.pub.exit(self.root))['mode'], 'resumed')
+        self.assertFalse(self.pub.control_state()['paused'])
+
+    def test_manual_recovery_cannot_reopen_destination_during_switch(self):
+        candidate, policy = candidate_system(self.pub)
+        self.prepare(candidate)
+        selected = self.select(candidate, policy)
+        lock = selected.switch_lock.open('r+')
+        self.addCleanup(lock.close)
+        release.fcntl.flock(lock, release.fcntl.LOCK_EX)
+        with self.assertRaisesRegex(release.Paused, 'still running'):
+            self.root_call(lambda: selected.exit(self.root))
+        release.fcntl.flock(lock, release.fcntl.LOCK_UN)
+        self.assertEqual(
+            self.root_call(lambda: selected.exit(self.root))['mode'], 'resumed')
+
+    def test_manual_exit_requires_idle_switch_after_manual_entry_or_rollback(self):
+        candidate, _ = candidate_system(self.pub)
+        for operation in (self.pub.enter, lambda: self.pub.rollback(self.root, 'missing', None)):
+            self.prepare(candidate)
+            with self.pub.switch_lock.open('r+') as lock:
+                release.fcntl.flock(lock, release.fcntl.LOCK_EX)
+                # Rollback also replaces the automatic owner before checking content.
+                with patch.object(release, '_switch', return_value={'mode': 'fixture'}):
+                    self.root_call(operation)
+                before = self.pub.control_state()
+                self.assertEqual(before, {'schema': 2, 'paused': True})
+                with self.assertRaisesRegex(release.Paused, 'still running'):
+                    self.root_call(lambda: self.pub.exit(self.root))
+                self.assertEqual(self.pub.control_state(), before)
+            self.assertEqual(self.root_call(lambda: self.pub.exit(self.root))['mode'], 'resumed')
+
+    def test_manual_exit_after_reboot_into_source_allows_missing_switch_lock(self):
+        candidate, _ = candidate_system(self.pub)
+        self.prepare(candidate)
+        self.pub.switch_lock.unlink()
+        self.assertEqual(self.root_call(lambda: self.pub.exit(self.root))['mode'], 'resumed')
+        self.assertFalse(self.pub.switch_lock.exists())
+        self.root_call(self.pub.enter)
+        self.pub.switch_lock.symlink_to(self.pub.switch_lock.with_name('missing-target'))
+        with self.assertRaisesRegex(release.Rejected, 'verify NixOS switch lock'):
+            self.root_call(lambda: self.pub.exit(self.root))
+        self.assertTrue(self.pub.control_state()['paused'])
+        self.pub.switch_lock = self.pub.switch_lock.parent / 'absent-parent' / 'switch.lock'
+        self.assertEqual(self.root_call(lambda: self.pub.exit(self.root))['mode'], 'resumed')
+        self.assertFalse(self.pub.switch_lock.parent.exists())
+
+    def test_manual_exit_keeps_the_native_lock_until_resume_finishes(self):
+        self.root_call(self.pub.enter)
+        lock_inode = self.pub.switch_lock.stat().st_ino
+
+        def verify_locks(root):
+            self.assertEqual(root, self.root)
+            with self.pub.switch_lock.open('r') as switch:
+                with self.assertRaises(BlockingIOError):
+                    release.fcntl.flock(switch, release.fcntl.LOCK_EX | release.fcntl.LOCK_NB)
+            with self.assertRaises(BlockingIOError), self.pub.lock(blocking=False):
+                self.fail('publication transaction must remain locked')
+
+        with patch.object(release, 'reconcile_content', side_effect=verify_locks):
+            self.assertEqual(self.root_call(lambda: self.pub.exit(self.root))['mode'], 'resumed')
+        self.assertEqual(self.pub.switch_lock.stat().st_ino, lock_inode)
 
 
 @unittest.skipUnless(os.getuid() == 0 and len(Path('/proc/self/uid_map').read_text().splitlines()) > 1,

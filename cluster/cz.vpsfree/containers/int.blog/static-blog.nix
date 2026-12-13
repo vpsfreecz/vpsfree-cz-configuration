@@ -44,6 +44,16 @@ let
     runtimeInputs = [ pkgs.python3 ];
     text = ''exec python3 ${source}/blog-static-release.py "$@"'';
   };
+  observeActivate = pkgs.writeShellScript "blog-observe-activate" ''
+    attempt=$(${helper}/bin/blog-static-release activation-begin '@system@') || attempt=
+    '@native@' "$@"
+    status=$?
+    if [ "$status" -eq 0 ] && [ -n "$attempt" ]; then
+      ${helper}/bin/blog-static-release activation-complete '@system@' "$attempt" ||
+        echo 'Blog publication has no verified activation result' >&2
+    fi
+    exit "$status"
+  '';
   vhost = language: {
     extraConfig = "absolute_redirect off;";
     listen = [
@@ -99,7 +109,7 @@ in
       environment.etc."blog-release-policy.json".source = policy;
       # Deliberately present even when this candidate disables the module.
       system.preSwitchChecks.blog-publication-maintenance = ''
-        ${helper}/bin/blog-static-release check-maintenance
+        ${helper}/bin/blog-static-release check-maintenance "$1" "$2"
       '';
       assertions = [
         {
@@ -109,6 +119,17 @@ in
       ];
     }
     (lib.mkIf cfg.enable {
+      # Stage 2 and native live switches both call this generation's activate.
+      # Observe its exit status without changing what the native caller receives.
+      system.activatableSystemBuilderCommands = lib.mkIf publication.enable (
+        lib.mkAfter ''
+          mv "$out/activate" "$out/activate-native"
+          substitute ${observeActivate} "$out/activate" \
+            --replace-fail '@system@' "''${!toplevelVar}" \
+            --replace-fail '@native@' "$out/activate-native"
+          chmod +x "$out/activate"
+        ''
+      );
       assertions = [
         {
           assertion = config.networking.firewall.enable && config.networking.firewall.backend == "iptables";

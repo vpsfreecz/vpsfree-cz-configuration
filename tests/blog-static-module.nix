@@ -335,6 +335,12 @@ assert lib.any (
 assert builtins.hasAttr "blog-publication-maintenance" disabled.system.preSwitchChecks;
 assert lib.hasInfix "check-maintenance"
   disabled.system.preSwitchChecks.blog-publication-maintenance;
+assert lib.hasInfix ''"$1" "$2"'' disabled.system.preSwitchChecks.blog-publication-maintenance;
+assert !(lib.hasInfix "/activate-native" disabled.system.activatableSystemBuilderCommands);
+assert lib.hasInfix ''mv "$out/activate" "$out/activate-native"''
+  published.system.activatableSystemBuilderCommands;
+assert lib.hasInfix ''--replace-fail '@system@' "''${!toplevelVar}"''
+  published.system.activatableSystemBuilderCommands;
 assert lib.hasInfix "check-maintenance"
   published.system.preSwitchChecks.blog-publication-maintenance;
 assert
@@ -374,6 +380,11 @@ assert lib.all (rule: lib.elem rule published.systemd.tmpfiles.rules) [
   "f /var/lib/blog-control/transaction.lock 0660 root blog-release -"
 ];
 assert !(published.systemd.timers ? blog-static-pull);
+assert !(disabled.systemd.targets ? blog-publication);
+assert published.systemd.targets.blog-publication.wantedBy == [ "multi-user.target" ];
+assert published.systemd.targets.blog-publication.unitConfig.X-StopOnReconfiguration;
+assert lib.hasInfix "X-StopOnReconfiguration=true"
+  published.systemd.units."blog-publication.target".text;
 
 assert builtins.attrNames cluster.healthChecks.systemd.unitProperties == [ "nginx.service" ];
 assert builtins.length cluster.healthChecks.machineCommands == 2;

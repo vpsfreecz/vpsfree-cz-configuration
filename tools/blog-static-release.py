@@ -24,6 +24,11 @@ MAX_BYTES = 512 * 1024 * 1024
 COMPILED_POLICY = '@blogPolicy@'
 STATE = Path('/var/lib/blog')
 CONTROL = Path('/var/lib/blog-control')
+BOOT_CONTROL = Path('/run/blog-publication-boot.json')
+ACTIVATION_CONTROL = Path('/run/blog-publication-activation.json')
+BOOT_ID = Path('/proc/sys/kernel/random/boot_id')
+BOOTED_SYSTEM = Path('/run/booted-system')
+SWITCH_LOCK = Path('/run/nixos/switch-to-configuration.lock')
 RELEASE_KEY = r'[0-9a-f]{40}-[0-9a-f]{16}'
 
 
@@ -747,13 +752,20 @@ class Publication:
     Paths/UID can be injected only by local Python fixtures, never by the CLI.
     """
     def __init__(self, compiled=COMPILED_POLICY, active='/etc/blog-release-policy.json',
-                 system='/run/current-system', control=CONTROL, owner=0, state=STATE):
+                 system='/run/current-system', control=CONTROL, owner=0, state=STATE,
+                 boot_control=BOOT_CONTROL, boot_id=BOOT_ID, switch_lock=SWITCH_LOCK,
+                 booted_system=BOOTED_SYSTEM, activation_control=ACTIVATION_CONTROL):
         self.compiled = Path(compiled)
         self.active = Path(active)
         self.system = Path(system)
         self.control = Path(control)
         self.owner = owner
         self.root = Path(state)
+        self.boot_control = Path(boot_control)
+        self.boot_id = Path(boot_id)
+        self.switch_lock = Path(switch_lock)
+        self.booted_system = Path(booted_system)
+        self.activation_control = Path(activation_control)
 
     def policy(self, enabled=True):
         require(self.compiled.is_absolute() and self.compiled.is_file(), 'Installed publication policy unavailable')
@@ -769,11 +781,25 @@ class Publication:
             require(data['enabled'], 'Upload publication disabled')
         return data
 
-    def identity(self):
-        self.policy()
+    def identity(self, enabled=True):
+        self.policy(enabled=enabled)
         selected = self.system.resolve(strict=True)
         require(selected.is_dir(), 'Unknown selected system')
         return {'policy_sha256': digest(self.compiled.read_bytes()), 'system': str(selected)}
+
+    def selected(self, system, active=None):
+        selected = Path(system)
+        require(selected.is_absolute(), 'Selected system must be absolute')
+        try:
+            selected = selected.resolve(strict=True)
+        except OSError:
+            raise Rejected('Selected system is unavailable')
+        require(selected.is_dir(), 'Unknown selected system')
+        compiled = selected / 'etc/blog-release-policy.json'
+        return Publication(
+            compiled, active or compiled, selected, self.control, self.owner, self.root,
+            self.boot_control, self.boot_id, self.switch_lock, self.booted_system,
+            self.activation_control)
 
     @contextmanager
     def lock(self, blocking=True):
@@ -798,6 +824,246 @@ class Publication:
         data = json.loads(path.read_text())
         require(data.get('schema') == 2 and type(data.get('paused')) is bool, 'Incompatible control state; publication paused')
         return data
+
+    def automatic_owner(self, control):
+        automatic = control.get('automatic')
+        if automatic is None:
+            return None
+        require(control['paused'] and type(automatic) is dict
+                and automatic.get('schema') == 1
+                and automatic.get('kind') == 'nixos-activation-v1',
+                'Incompatible automatic maintenance state')
+        for key in ('source', 'destination'):
+            self.validate_identity(
+                automatic.get(key), 'Incompatible automatic maintenance identity')
+        return automatic
+
+    def validate_identity(self, identity, message):
+        require(type(identity) is dict
+                and set(identity) == {'policy_sha256', 'system'}
+                and bool(re.fullmatch(r'[0-9a-f]{64}', identity.get('policy_sha256', '')))
+                and type(identity.get('system')) is str
+                and Path(identity['system']).is_absolute(), message)
+        return identity
+
+    def write_control(self, control):
+        atomic_json(self.control / 'state.json', control)
+        (self.control / 'state.json').chmod(0o640)
+        os.chown(self.control / 'state.json', self.owner, self.control.stat().st_gid)
+
+    def automatic_enter(self, candidate):
+        require(os.geteuid() == 0, 'Automatic maintenance requires root')
+        destination = self.selected(candidate)
+        destination_identity = destination.identity(enabled=False)
+        with self.lock():
+            # A service restart before this attempt reaches activate is not completion.
+            self.activation_control.unlink(missing_ok=True)
+            source_identity = self.identity(enabled=False)
+            control = self.control_state()
+            if control['paused']:
+                automatic = self.automatic_owner(control)
+                if automatic is None:
+                    return {'mode': 'manual-pause'}
+                if automatic['source'] == source_identity:
+                    require(automatic['destination'] == destination_identity,
+                            'Automatic maintenance retry changed destination')
+                    return {'mode': 'automatic-pause', **automatic}
+                require(automatic['destination'] == source_identity,
+                        'Stale automatic maintenance transition')
+            else:
+                self.allowed()
+            automatic = {
+                'schema': 1,
+                'kind': 'nixos-activation-v1',
+                'source': source_identity,
+                'destination': destination_identity,
+            }
+            self.write_control({'schema': 2, 'paused': True, 'automatic': automatic})
+        return {'mode': 'automatic-pause', **automatic}
+
+    def activation_identity(self, candidate, attempt):
+        require(type(attempt) is str and bool(re.fullmatch(r'[0-9a-f]{32}', attempt)),
+                'Invalid activation attempt')
+        return {'schema': 1, 'boot_id': self.current_boot_id(),
+                'attempt': attempt, 'system': str(candidate)}
+
+    def current_boot_id(self):
+        boot_id = self.boot_id.read_text().strip()
+        require(bool(re.fullmatch(
+            r'[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}', boot_id)),
+            'Invalid boot identity')
+        return boot_id
+
+    def read_activation(self):
+        info = self.activation_control.lstat()
+        require(stat.S_ISREG(info.st_mode) and info.st_uid == self.owner
+                and not info.st_mode & 0o077, 'Unsafe blog activation record')
+        record = json.loads(self.activation_control.read_text())
+        require(type(record) is dict, 'Invalid blog activation record')
+        return record
+
+    def write_activation(self, record):
+        atomic_json(self.activation_control, record)
+        self.activation_control.chmod(0o600)
+
+    def begin_activation(self, candidate):
+        require(os.geteuid() == 0, 'Blog activation observation requires root')
+        # A first boot can run activate before tmpfiles creates publication control.
+        with self.lock() if self.control.exists() else nullcontext():
+            self.activation_control.unlink(missing_ok=True)
+            attempt = uuid.uuid4().hex
+            self.write_activation(self.activation_identity(candidate, attempt))
+            return attempt
+
+    def complete_activation(self, candidate, attempt):
+        require(os.geteuid() == 0, 'Blog activation observation requires root')
+        with self.lock() if self.control.exists() else nullcontext():
+            record = self.activation_identity(candidate, attempt)
+            require(self.read_activation() == record, 'Blog activation attempt was superseded')
+            identity = self.identity(enabled=False)
+            require(identity['system'] == str(candidate), 'Activated blog system is not selected')
+            self.write_activation({**record, 'policy_sha256': identity['policy_sha256']})
+
+    def successful_activation(self, identity):
+        try:
+            record = self.read_activation()
+            expected = self.activation_identity(identity['system'], record.get('attempt', ''))
+            return record == {**expected, 'policy_sha256': identity['policy_sha256']}
+        except (OSError, ValueError):
+            return False
+
+    def boot_prepare(self):
+        require(os.geteuid() == 0, 'Boot publication decision requires root')
+        identity = self.identity()
+        require(self.booted_identity(identity), 'Selected system is not the booted system')
+        record = {'schema': 1, 'boot_id': self.current_boot_id(),
+                  'status': 'prepared', 'destination': identity}
+        if self.boot_control.exists():
+            existing = self.read_boot_decision(identity)
+            require(existing['status'] in ('prepared', 'claimed', 'complete'),
+                    'Conflicting boot publication decision')
+            return existing
+        self.write_boot_decision(record)
+        return record
+
+    def booted_identity(self, identity):
+        try:
+            info = self.booted_system.lstat()
+            return (stat.S_ISLNK(info.st_mode) and info.st_uid == self.owner
+                    and str(self.booted_system.resolve(strict=True)) == identity['system'])
+        except OSError:
+            return False
+
+    def write_boot_decision(self, record):
+        atomic_json(self.boot_control, record)
+        self.boot_control.chmod(0o600)
+        os.chown(self.boot_control, self.owner, -1)
+
+    def read_boot_decision(self, destination):
+        info = self.boot_control.lstat()
+        require(stat.S_ISREG(info.st_mode) and info.st_uid == self.owner
+                and not info.st_mode & 0o077, 'Unsafe boot publication decision')
+        record = json.loads(self.boot_control.read_text())
+        require(type(record) is dict and record.get('schema') == 1
+                and record.get('boot_id') == self.current_boot_id()
+                and record.get('destination') == destination
+                and record.get('status') in ('prepared', 'claimed', 'complete'),
+                'Boot publication decision does not select this system')
+        return record
+
+    def claim_boot_decision(self, destination, source):
+        record = self.read_boot_decision(destination)
+        require(record['status'] != 'complete', 'Boot publication decision is already complete')
+        if record['status'] == 'claimed':
+            require(record.get('source') == source, 'Boot publication predecessor changed')
+            return record
+        record = {**record, 'status': 'claimed', 'source': source}
+        self.write_boot_decision(record)
+        return record
+
+    def complete_boot_decision(self, destination):
+        if not self.boot_control.exists():
+            return
+        record = self.read_boot_decision(destination)
+        if record['status'] != 'complete':
+            self.write_boot_decision({**record, 'status': 'complete'})
+
+    def verified_identity(self, identity):
+        self.validate_identity(identity, 'Prior resumed publication identity is unavailable')
+        selected = self.selected(identity['system'])
+        require(selected.identity() == identity, 'Prior resumed publication identity is unavailable')
+        return True
+
+    @contextmanager
+    def switch_idle(self):
+        try:
+            parent = self.switch_lock.parent.lstat()
+            require(stat.S_ISDIR(parent.st_mode) and parent.st_uid == self.owner
+                    and not parent.st_mode & 0o022, 'Unsafe NixOS switch lock directory')
+            fd = os.open(self.switch_lock, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        except FileNotFoundError:
+            # After boot the native lock may not exist yet. A new switch must
+            # enter its pre-switch check under the publication lock we hold.
+            yield
+            return
+        except OSError as error:
+            raise Rejected('Unable to verify NixOS switch lock') from error
+        try:
+            info = os.fstat(fd)
+            require(stat.S_ISREG(info.st_mode) and info.st_uid == self.owner
+                    and not info.st_mode & 0o022, 'Unsafe NixOS switch lock')
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                raise Paused('Automatic system transition is still running')
+            require(os.path.samestat(info, self.switch_lock.lstat()), 'NixOS switch lock changed')
+            yield
+        finally:
+            os.close(fd)
+
+    def resume_locked(self, root, identity):
+        content_as_release(lambda: reconcile_content(root))
+        self.write_control({'schema': 2, 'paused': False, **identity})
+        return {'mode': 'resumed', **identity}
+
+    def automatic_startup(self, root):
+        require(os.geteuid() == 0, 'Automatic publication resume requires root')
+        with self.lock():
+            identity = self.identity()
+            activated = self.successful_activation(identity)
+            booted = self.booted_identity(identity)
+            verified_boot = booted and activated
+            if verified_boot and not self.boot_control.exists():
+                self.boot_prepare()
+            control = self.control_state()
+            automatic = self.automatic_owner(control)
+            if control['paused']:
+                if automatic is None:
+                    if verified_boot:
+                        self.complete_boot_decision(identity)
+                    return {'mode': 'manual-pause'}
+                require(automatic['destination'] == identity,
+                        'Automatic maintenance destination is not selected')
+                if not activated:
+                    return {'mode': 'activation-unverified'}
+                result = self.resume_locked(root, identity)
+                if verified_boot:
+                    self.complete_boot_decision(identity)
+                return result
+            if all(control.get(key) == value for key, value in identity.items()):
+                if verified_boot:
+                    self.complete_boot_decision(identity)
+                return {'mode': 'resumed', **identity}
+            require(automatic is None, 'Invalid resumed automatic maintenance state')
+            prior = {key: control.get(key) for key in ('policy_sha256', 'system')}
+            require(booted, 'Publication identity changed outside boot or automatic transition')
+            if not verified_boot:
+                return {'mode': 'activation-unverified'}
+            self.claim_boot_decision(identity, prior)
+            self.verified_identity(prior)
+            result = self.resume_locked(root, identity)
+            self.complete_boot_decision(identity)
+            return result
 
     def allowed(self):
         identity = self.identity()
@@ -825,9 +1091,7 @@ class Publication:
 
     def pause_locked(self):
         require(os.geteuid() == 0, 'Maintenance and rollback require root')
-        atomic_json(self.control / 'state.json', {'schema': 2, 'paused': True})
-        (self.control / 'state.json').chmod(0o640)
-        os.chown(self.control / 'state.json', self.owner, self.control.stat().st_gid)
+        self.write_control({'schema': 2, 'paused': True})
 
     def enter(self):
         with self.lock():
@@ -836,14 +1100,16 @@ class Publication:
 
     def exit(self, root):
         require(os.geteuid() == 0, 'Maintenance and rollback require root')
-        with self.lock():
+        with self.lock(), self.switch_idle():
+            control = self.control_state()
+            automatic = self.automatic_owner(control)
+            if automatic is not None:
+                identity = self.identity()
+                require(identity in (automatic['source'], automatic['destination']),
+                        'Selected system is outside automatic transition')
             self.pause_locked()
             identity = self.identity()
-            content_as_release(lambda: reconcile_content(root))
-            atomic_json(self.control / 'state.json', {'schema': 2, 'paused': False, **identity})
-            (self.control / 'state.json').chmod(0o640)
-            os.chown(self.control / 'state.json', self.owner, self.control.stat().st_gid)
-        return {'mode': 'resumed', **identity}
+            return self.resume_locked(root, identity)
 
     def rollback(self, root, key, expected_previous, interrupt=None):
         self.policy()
@@ -924,22 +1190,35 @@ def reconcile_content(root):
     return True
 
 
-def check_maintenance():
-    """Native NixOS pre-switch gate, including a candidate disabling publication."""
-    if not CONTROL.exists():
-        prior = [STATE / 'current', STATE / 'receipts/current.json', STATE / 'receipts/pending.json']
-        if STATE.exists():
+def check_maintenance(candidate, action, publication=None):
+    """Prepare an exact live activation, leaving boot/check operations untouched."""
+    publication = publication or Publication().selected(
+        '/run/current-system', '/etc/blog-release-policy.json')
+    require(action in ('switch', 'test', 'boot', 'check', 'dry-activate'),
+            'Unknown NixOS activation action')
+    candidate = Path(candidate)
+    require(candidate.is_absolute() and candidate.resolve(strict=True) == candidate
+            and candidate.is_dir(), 'Invalid candidate system')
+    if action not in ('switch', 'test'):
+        return {'mode': 'unchanged', 'action': action}
+    if not publication.control.exists():
+        prior = [publication.root / 'current', publication.root / 'receipts/current.json',
+                 publication.root / 'receipts/pending.json']
+        if publication.root.exists():
             require(content_as_release(lambda: not any(p.exists() or p.is_symlink() for p in prior)),
                     'Existing publication needs maintenance-enter')
-        return
-    publication = Publication()
-    with publication.lock():
-        require(publication.control_state()['paused'], 'Run maintenance-enter before system switch')
+        return {'mode': 'initial'}
+    return publication.automatic_enter(candidate)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command', choices=['rollback', 'maintenance-enter', 'maintenance-exit', 'status', 'check-maintenance', 'prune'])
+    parser.add_argument('command', choices=[
+        'rollback', 'maintenance-enter', 'maintenance-exit', 'status',
+        'check-maintenance', 'automatic-startup', 'activation-begin',
+        'activation-complete', 'prune'])
+    parser.add_argument('candidate', nargs='?')
+    parser.add_argument('action', nargs='?')
     parser.add_argument('--dry-run', action='store_true', help='Report retention candidates without changing files')
     parser.add_argument('--release')
     parser.add_argument('--expected-current', help='Exact current receipt SHA256, or none for first activation')
@@ -947,7 +1226,24 @@ def main():
     require(not options.dry_run or options.command == 'prune', '--dry-run applies only to prune')
     publication = Publication()
     if options.command == 'check-maintenance':
-        check_maintenance()
+        require(options.candidate is not None and options.action is not None,
+                'Candidate system and activation action are required')
+        print(json.dumps(check_maintenance(options.candidate, options.action)))
+        return
+    if options.command == 'activation-begin':
+        require(options.candidate is not None and options.action is None,
+                'Candidate system is required')
+        print(publication.begin_activation(options.candidate))
+        return
+    if options.command == 'activation-complete':
+        require(options.candidate is not None and options.action is not None,
+                'Candidate system and activation attempt are required')
+        publication.complete_activation(options.candidate, options.action)
+        return
+    require(options.candidate is None and options.action is None,
+            'Unexpected positional argument')
+    if options.command == 'automatic-startup':
+        print(json.dumps(publication.automatic_startup(STATE)))
         return
     if options.command == 'rollback':
         require(options.release is not None and options.expected_current is not None, 'Exact release and expected-current receipt required')
