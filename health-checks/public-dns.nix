@@ -1,5 +1,8 @@
 { pkgs, ns }:
 {
+  # The public DNS hosts use nodectld to apply managed zone configuration.
+  inherit (import ./vpsadmin/nodectld.nix) machineCommands;
+
   builderCommands = [
     {
       command = [

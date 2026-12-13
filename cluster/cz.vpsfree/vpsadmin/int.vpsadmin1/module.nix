@@ -29,6 +29,7 @@
     ];
 
     healthChecks = {
+      inherit (import ../../../../health-checks/vpsadmin/nodectld.nix) machineCommands;
       systemd.unitProperties = {
         "vpsadmin-nodectld.service" = [
           {
