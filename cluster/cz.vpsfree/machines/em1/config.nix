@@ -91,6 +91,33 @@ in
 
   services.openssh.settings.PermitRootLogin = "yes";
 
+  services.journald.settings.Journal = {
+    SystemMaxUse = "1G";
+    MaxRetentionSec = "90day";
+  };
+
+  services.logrotate.settings.rsyslog = {
+    files = [
+      "/var/log/messages"
+      "/var/log/warn"
+      "/var/log/mail"
+      "/var/log/dhcpd"
+    ];
+    frequency = "daily";
+    maxsize = "64M";
+    rotate = 7;
+    dateext = false;
+    compress = true;
+    delaycompress = true;
+    create = true;
+    missingok = true;
+    notifempty = true;
+    sharedscripts = true;
+    postrotate = ''
+      ${pkgs.systemd}/bin/systemctl kill --kill-whom=main --signal=HUP syslog.service
+    '';
+  };
+
   services.nginx = {
     enable = true;
     recommendedProxySettings = true;
