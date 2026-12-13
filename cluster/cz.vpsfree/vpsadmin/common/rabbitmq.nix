@@ -47,6 +47,8 @@ let
       ];
 in
 {
+  nixpkgs.overlays = [ (import ../../../../overlays/rabbitmq.nix) ];
+
   vpsadmin.rabbitmq = {
     enable = true;
 
