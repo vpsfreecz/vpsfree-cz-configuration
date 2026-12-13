@@ -139,4 +139,10 @@ in
     bindsTo = [ "sys-subsystem-net-devices-lte0.device" ];
     after = [ "sys-subsystem-net-devices-lte0.device" ];
   };
+
+  # TFTP binds the secondary IPv4 address installed by this oneshot.
+  systemd.services.netboot-atftpd = {
+    requires = [ "network-addresses-enp1s0.service" ];
+    after = [ "network-addresses-enp1s0.service" ];
+  };
 }
