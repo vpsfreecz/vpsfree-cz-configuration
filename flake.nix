@@ -33,7 +33,7 @@
       inputs.vpsadmin.follows = "vpsadminServices";
     };
 
-    nixpkgsStaging.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgsStaging.url = "github:NixOS/nixpkgs/nixos-26.11";
     nixpkgsProduction.url = "github:NixOS/nixpkgs/nixos-26.05";
 
     vpsadminosStaging = {
