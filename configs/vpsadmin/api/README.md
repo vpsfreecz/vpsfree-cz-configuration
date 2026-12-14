@@ -8,11 +8,11 @@ file provisioning, see [API documentation OAuth](../../../docs/operations/vpsadm
 ## Authentication branding
 
 `cluster/cz.vpsfree/vpsadmin/common/api.nix` sets
-`vpsadmin.authentication.lightLogo` and `darkLogo` to the local PNG file paths
-for both API hosts. The vpsAdmin Nix module validates the files and copies them
-into each API host's immutable store closure. The API serves them at
-`/_auth/appearance/logo/light` and `/_auth/appearance/logo/dark` through the
-existing auth proxy on `auth.vpsfree.cz` and `auth-admin.vpsfree.cz`.
+`vpsadmin.authentication.lightLogo` to the local Light PNG and `darkLogo` to
+the local Dark SVG on both API hosts. The vpsAdmin Nix module validates the
+files and copies them into each API host's immutable store closure. The API
+serves them at `/_auth/appearance/logo/light` and `/_auth/appearance/logo/dark`
+through the existing auth proxy on `auth.vpsfree.cz` and `auth-admin.vpsfree.cz`.
 [Logo provenance](../auth-assets/README.md) records their sources and dimensions.
 
 These nullable path options default to `null`. The API uses the scheme-specific

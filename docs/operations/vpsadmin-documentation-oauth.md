@@ -198,11 +198,11 @@ an anonymous fallback is not proof that credentialed sign-in works.
 
 The [authentication branding configuration](../../configs/vpsadmin/api/README.md#authentication-branding)
 supplies local light and dark logos to OAuth, password recovery and WebAuthn
-registration. Both API hosts set `vpsadmin.authentication.lightLogo` and
-`darkLogo` to the local PNG file paths. The vpsAdmin Nix module validates and
-copies the files into each API store closure. The API serves exact bytes through
-`/_auth/appearance/logo/light` and `/_auth/appearance/logo/dark`; the normal and
-maintenance auth frontends use their existing `/_auth` proxy behavior.
+registration. Both API hosts use the local Light PNG and Dark SVG through
+`vpsadmin.authentication.lightLogo` and `darkLogo`. The vpsAdmin Nix module
+validates and copies the files into each API store closure. The API serves the
+exact bytes at `/_auth/appearance/logo/light` and `/_auth/appearance/logo/dark`
+through the existing `/_auth` proxy on both auth frontends.
 
 Select a matched vpsAdmin package and Nix module with these file options and
 built-in routes. Pin it through the existing `vpsadmin` channel as above.
@@ -230,9 +230,11 @@ described below. Deployment configuration is cached by running processes.
 All workers must provide the new logo routes before their availability is
 stable: requests reaching an older worker can return missing images during a
 mixed rollout, while authentication remains unchanged. Check both logo routes
-through the HTTPS auth frontends and compare the PNG hashes with
-[the source record](../../configs/vpsadmin/auth-assets/README.md), retaining the
-normal maintenance behavior. Activate the matching React frontend and BFF together.
+through the HTTPS auth frontends. Expect `image/png` for Light and
+`image/svg+xml` for Dark, and compare the response hashes with the
+[logo source record](../../configs/vpsadmin/auth-assets/README.md). Check
+that maintenance routing still works. Activate the matching React frontend
+and BFF together.
 
 With a controlled account, verify light, dark and automatic appearance on login
 and recovery, including a scheme change after the page opens. Confirm that both

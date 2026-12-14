@@ -31,7 +31,7 @@ in
 {
   vpsadmin.authentication = {
     lightLogo = ../../../../configs/vpsadmin/auth-assets/vpsfree.png;
-    darkLogo = ../../../../configs/vpsadmin/auth-assets/vpsfree-dark.png;
+    darkLogo = ../../../../configs/vpsadmin/auth-assets/vpsfree-dark.svg;
   };
 
   vpsadmin.deploymentConfig = {
