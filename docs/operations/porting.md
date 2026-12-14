@@ -76,23 +76,40 @@ verify package and service configuration changes against the target release.
 Keep `system.stateVersion` unless the affected state has a separate migration
 plan.
 
-Evaluate the selected configuration and build that same system. For example,
-when the Prague proxy is affected:
+For each affected machine, evaluate its system and automatic rollback with the
+candidate's actual pins, follows and machine overrides. During a Nixpkgs port,
+require these evaluations to pass with `abort-on-warn` before building. Disable
+the eval cache so that a previous result cannot hide a warning. For example,
+when the Prague proxy is affected, run the following from the repository root.
 
 ```sh
-machine='cz.vpsfree/containers/prg/proxy'
-key="$(nix eval --impure --raw ".#confctl.machineKeys.\"$machine\"")"
-nix eval --impure --json ".#confctl.inputsInfo.$key"
-nix eval --impure --raw ".#confctl.toplevel.$key.drvPath"
-confctl build "$machine"
+(
+  machine='cz.vpsfree/containers/prg/proxy'
+  key="$(nix eval --impure --raw ".#confctl.machineKeys.\"$machine\"")" || exit $?
+  nix eval --impure --json ".#confctl.inputsInfo.$key" || exit $?
+  nix eval --impure --json --option abort-on-warn true --option eval-cache false \
+    --show-trace ".#confctl.build.$key" --apply \
+    'outputs: {
+      toplevel = outputs.toplevel.drvPath;
+      autoRollback = outputs.autoRollback.drvPath;
+    }'
+)
+```
+
+If evaluation fails, follow the trace to the option or package caller that
+uses the deprecated interface. Fix it in the owning configuration or provider,
+update the appropriate input if needed, and rerun the check on the final
+composed inputs. When the evaluations pass, build the selected machine normally.
+
+```sh
+confctl build 'cz.vpsfree/containers/prg/proxy'
 ```
 
 Run relevant existing flake checks too. For a change to the proxy's
 Prometheus query access, run
 `nix build --no-link '.#checks.x86_64-linux.prometheus-query-access'`.
-Read both evaluation and build output even when the commands exit successfully.
-Fix warnings attributable to the port in the owning configuration or input,
-then rerun the affected evaluations, builds and checks.
+Read the build logs even when the commands exit successfully. Fix port-related
+build warnings and rerun the affected evaluations, builds and checks.
 
 When a build leaves service behavior untested, check the candidate's rendered
 configuration with the packaged daemon's parser and exercise startup in a
