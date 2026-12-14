@@ -69,17 +69,17 @@
     "codex-web": {
       "flake": false,
       "locked": {
-        "lastModified": 1797028300,
-        "narHash": "sha256-AegJCix7TO6hhNFtUdoUjuwUZ0glVXFdvnXe2AiTJTs=",
+        "lastModified": 1797250465,
+        "narHash": "sha256-ncnATNZQl54ZPoslyofZG/zcoiztJVnAQ5bvUx6pBFI=",
         "owner": "aither64",
         "repo": "codex-web",
-        "rev": "662375a61c6dd1618a90571ee9f4a79db5c3aa93",
+        "rev": "aac93d0a3eaaa08b8fde5c9ecb8c051f53d238d2",
         "type": "github"
       },
       "original": {
         "owner": "aither64",
         "repo": "codex-web",
-        "rev": "662375a61c6dd1618a90571ee9f4a79db5c3aa93",
+        "rev": "aac93d0a3eaaa08b8fde5c9ecb8c051f53d238d2",
         "type": "github"
       }
     },
@@ -114,11 +114,11 @@
         "pi": "pi"
       },
       "locked": {
-        "lastModified": 1797205245,
-        "narHash": "sha256-SYvchlj/78z6G05hzCaU8eWMIb1I2B5cUvW9VzSXCZM=",
+        "lastModified": 1797250741,
+        "narHash": "sha256-zpFN9NWZJ17HKRsUHcBJF1QPz3UeUWv9kJuQ04K4cIM=",
         "owner": "aither64",
         "repo": "dev-workspace",
-        "rev": "cef40bf9c67fbccee83dd984bea182ccff0035d8",
+        "rev": "200bc3ddca3bc5706d9cbd59d07787a10898f9e6",
         "type": "github"
       },
       "original": {
@@ -407,17 +407,17 @@
         "systems": "systems"
       },
       "locked": {
-        "lastModified": 1796951918,
-        "narHash": "sha256-0ThEGATk7lA6i6XuNk+7shuDdQKscnc73Q73aaS7zh0=",
+        "lastModified": 1797237067,
+        "narHash": "sha256-dmCAOMO3WN0O1I0+2/avADdnbEGOLUbAqL8GPfSUIRY=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "3c86edb22294daf3848ca9a86b0577276c52abb1",
+        "rev": "92ed3c3ffc6ce4331415c5167b7f84068b9a4d46",
         "type": "github"
       },
       "original": {
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "3c86edb22294daf3848ca9a86b0577276c52abb1",
+        "rev": "92ed3c3ffc6ce4331415c5167b7f84068b9a4d46",
         "type": "github"
       }
     },
