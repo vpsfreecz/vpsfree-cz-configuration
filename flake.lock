@@ -1193,11 +1193,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797093129,
-        "narHash": "sha256-ZtQyV/dneLrpW64j5SRpmJG3GL3h9TqubOzNvpYqqVo=",
+        "lastModified": 1797356226,
+        "narHash": "sha256-IYuQCOJ2ui1bip3dh/OEEfniVOpuIreh3vilmBWZwl8=",
         "owner": "vpsfreecz",
         "repo": "vpsadmin-webui",
-        "rev": "7d5866a24e15d63e01f216edc7326cbb277ecb9f",
+        "rev": "15851b6aec1d47b5e9998b1d212f31550db1c2b6",
         "type": "github"
       },
       "original": {
