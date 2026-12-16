@@ -24,7 +24,9 @@ provider permissions off for the first switch. If the first-use record and the
 selected package disagree about the storage format, keep both for recovery.
 Do not retry creation.
 
-Follow the selected runtime's `docs/snajpagent-runtime-host.md` for writer
-exclusion, first use and verification-only recovery. Reserve the machine and
-use the normal configuration and user-profile switch procedures at their
-respective approval gates.
+For writer exclusion, first use and verification after an interrupted attempt,
+see `docs/snajpagent-runtime-host.md` in the
+[dev-workspace source](https://github.com/aither64/dev-workspace) at the revision
+selected by the `devWorkspace` role. Reserve the machine and use the normal
+configuration and user-profile switch procedures at their respective approval
+gates.

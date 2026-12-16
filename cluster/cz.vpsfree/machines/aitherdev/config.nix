@@ -122,7 +122,12 @@ in
     owner = "aither";
     ownerGroup = "workspace-portal-owner";
     proxyGroup = "workspace-portal-proxy";
-    inherit (devWorkspaceSite) hostName wildcardHost aliases;
+    inherit (devWorkspaceSite)
+      hostName
+      wildcardHost
+      aliases
+      snajpagentRuntime
+      ;
     listenAddress = "172.16.106.40";
     auth = {
       user = "aither";

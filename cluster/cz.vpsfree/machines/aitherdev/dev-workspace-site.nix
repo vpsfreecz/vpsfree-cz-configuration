@@ -2,7 +2,6 @@
   hostName = "vpsfree-cz.workspace.aitherdev.int.vpsfree.cz";
   wildcardHost = "*.workspace.aitherdev.int.vpsfree.cz";
   aliases = [ "vpsfree-cz-workspace.aitherdev.int.vpsfree.cz" ];
-  # Wire this declaration in config.nix with the reviewed devWorkspace channel input.
   snajpagentRuntime = {
     enable = false;
     new = {
