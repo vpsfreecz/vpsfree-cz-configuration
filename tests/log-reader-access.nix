@@ -109,7 +109,7 @@ pkgs.runCommand "log-reader-policy"
   ''
     rsyslogd -N1 -f ${syntaxConfig}
     # NixOS validates the generated logrotate configuration during its build.
-    test -s ${cfg.services.logrotate.configFile}
+    test -s ${cfg.environment.etc."logrotate.conf".source}
     python3 - <<'PY'
     import ast
     ast.parse(open('${../cluster/cz.vpsfree/containers/prg/int.log/log-reader-reconcile.py}').read())
