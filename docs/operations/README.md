@@ -18,6 +18,8 @@
 
 ## Aitherdev
 
+- [Workspace portal logins](workspace-portal-logins.md) covers granting and
+  revoking full operator access.
 - [Pi runtime](pi-runtime-aitherdev.md): host and workspace prerequisites,
   trial verification and forward recovery.
 - [Disk cleanup and retention](aitherdev-disk-retention.md): Nix profile and test

@@ -14,6 +14,7 @@ let
   homeManagerInput = inputsInfo."home-manager".input;
   devWorkspaceInput = inputsInfo.devWorkspace.input;
   devWorkspaceSite = import ./dev-workspace-site.nix;
+  portalAuth = config.services.dev-workspaces.auth;
   codexPackage = flakeInputs.${devWorkspaceInput}.lib.mkCodexPackage {
     inherit pkgs;
     codex = flakeInputs.${devWorkspaceInput}.packages.${pkgs.stdenv.hostPlatform.system}.codex-native;
@@ -318,10 +319,25 @@ in
     package = pkgs.mosh-osc-colors;
   };
 
+  # Renewal enforces a single entry in the owner's file. Keep the other
+  # hashes in a separate file that tmpfiles creates only if missing.
+  systemd.tmpfiles.rules = [
+    "f ${portalAuth.htpasswdFile}.operators 0640 root ${config.services.nginx.group} -"
+  ];
+
   services.nginx = {
     enable = true;
     recommendedProxySettings = true;
     recommendedTlsSettings = true;
+    commonHttpConfig = ''
+      map $remote_user $workspace_auth_suffix {
+        "${portalAuth.user}" "";
+        default ".operators";
+      }
+    '';
+    virtualHosts.${devWorkspaceSite.wildcardHost}.basicAuthFile =
+      lib.mkForce "${portalAuth.htpasswdFile}$workspace_auth_suffix";
+
     virtualHosts."codex-lb.aitherdev.int.vpsfree.cz" = {
       listen = [
         {

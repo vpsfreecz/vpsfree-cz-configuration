@@ -10,6 +10,7 @@ nav:
   - Porting to a new NixOS release: 'operations/porting.md'
   - mx2 backup mail relay: 'operations/mx2.md'
   - Aitherdev disk retention: 'operations/aitherdev-disk-retention.md'
+  - Workspace portal logins: 'operations/workspace-portal-logins.md'
   - vpsAdmin abuse notices: 'operations/vpsadmin-abuse-notices.md'
   - Supported transitions:
     - mx2 CentOS to NixOS: 'operations/upgrades/mx2-centos-to-nixos.md'
