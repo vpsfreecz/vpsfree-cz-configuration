@@ -79,6 +79,9 @@ in
         iptables -A nixos-fw -p udp -s ${a.address} --dport ${toString rsyslogUdpPort} -j nixos-fw-accept
       '') loggedAddresses}
 
+      # Prasiatko runs Debian outside confctl and forwards only over TCP.
+      iptables -A nixos-fw -p tcp -s 37.205.15.53/32 --dport ${toString rsyslogTcpPort} -j nixos-fw-accept
+
       ### Syslog-exporter
       ${concatStringsSep "\n" (
         map (d: ''
@@ -131,7 +134,14 @@ in
     enable = true;
     port = syslogExporterPort;
     settings = {
-      hosts = syslogExporterHosts;
+      hosts = syslogExporterHosts // {
+        "cz.vpsfree/containers/prasiatko" = {
+          alias = "prasiatko";
+          fqdn = "prasiatko.int.vpsfree.cz";
+          os = "debian";
+          collectors = [ ];
+        };
+      };
     };
   };
 

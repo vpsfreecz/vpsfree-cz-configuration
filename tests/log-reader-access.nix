@@ -48,6 +48,9 @@ let
   };
   cfg = evaluated.config;
   reader = cfg.users.users.log-reader;
+  prasiatkoRules = builtins.filter (lib.hasInfix "37.205.15.53") (
+    lib.splitString "\n" cfg.networking.firewall.extraCommands
+  );
   rotations = map (name: cfg.services.logrotate.settings.${name}) [
     "nodes"
     "machines"
@@ -96,6 +99,19 @@ assert builtins.all (property: lib.hasInfix property cfg.services.rsyslogd.defau
   ''dirCreateMode="0750"''
 ];
 assert lib.hasInfix "call remote-pipe" cfg.services.rsyslogd.defaultConfig;
+assert
+  prasiatkoRules == [
+    "iptables -A nixos-fw -p tcp -s 37.205.15.53/32 --dport 11514 -j nixos-fw-accept"
+  ];
+assert
+  cfg.services.prometheus.confExporters.syslog.settings.hosts."cz.vpsfree/containers/prasiatko" == {
+    alias = "prasiatko";
+    fqdn = "prasiatko.int.vpsfree.cz";
+    os = "debian";
+    collectors = [ ];
+  };
+assert lib.elem "/var/log/remote/cz.vpsfree/containers/*/log"
+  cfg.services.logrotate.settings.containers.files;
 pkgs.runCommand "log-reader-policy"
   {
     nativeBuildInputs = [
