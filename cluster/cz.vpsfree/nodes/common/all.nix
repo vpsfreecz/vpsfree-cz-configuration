@@ -95,7 +95,6 @@ in
 
     # debug stuff
     # config.boot.kernelPackages.bcc
-    perf
     dool
     strace
 

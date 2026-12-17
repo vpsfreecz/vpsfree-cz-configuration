@@ -73,7 +73,7 @@ in
   };
 
   environment.systemPackages = with pkgs; [
-    perf
+    (if confMachine.spin or null == "vpsadminos" then config.boot.kernelPackages.perf else perf)
     config.boot.kernelPackages.cpupower
     iftop
     iptraf-ng
