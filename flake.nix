@@ -34,7 +34,7 @@
     };
 
     nixpkgsStaging.url = "github:NixOS/nixpkgs/nixos-26.11";
-    nixpkgsProduction.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgsProduction.url = "github:NixOS/nixpkgs/nixos-26.11";
 
     vpsadminosStaging = {
       url = "github:vpsfreecz/vpsadminos";
