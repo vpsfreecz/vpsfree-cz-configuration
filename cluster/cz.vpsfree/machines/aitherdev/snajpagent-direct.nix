@@ -1,7 +1,15 @@
 { workspaceName, selectionMenu }:
 let
   profiles = selectionMenu.profiles;
+  gateway = builtins.head profiles;
   subscription = builtins.elemAt profiles 1;
+  sol = {
+    model = "gpt-6-sol";
+    efforts = [
+      "high"
+      "xhigh"
+    ];
+  };
 in
 {
   schema = 1;
@@ -13,11 +21,12 @@ in
       effort = "low";
     };
     profiles = [
-      (builtins.head profiles)
+      (gateway // { models = gateway.models ++ [ sol ]; })
       (
         subscription
         // {
           models = subscription.models ++ [
+            sol
             {
               model = "gpt-6.2-sol";
               efforts = [
@@ -33,5 +42,33 @@ in
         }
       )
     ];
+  };
+  gateway_selection_menu = {
+    inherit (selectionMenu) initial;
+    profiles = [
+      gateway
+      (
+        subscription
+        // {
+          models = subscription.models ++ [
+            (
+              sol
+              // {
+                efforts = [
+                  "low"
+                  "high"
+                  "xhigh"
+                ];
+              }
+            )
+          ];
+        }
+      )
+    ];
+  };
+  fallback = {
+    daybreak = true;
+    effort = "original";
+    model = sol.model;
   };
 }
