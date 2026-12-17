@@ -8,7 +8,10 @@
       workspaceName = "vpsfree-cz";
       workspaceRoot = "/home/aither/workspace/ai/vpsfree.cz";
       gatewayProvider = "codex-lb";
-      gatewayTurns = "read";
+      gatewayTurns = "write";
+      goalField = true;
+      goalWrite = true;
+      goalPolicy = true;
       teamAuthority = {
         registry = "/home/aither/.config/dev-workspaces/registry.json";
         user_state_root = "/home/aither/.local/state/dev-workspaces";
