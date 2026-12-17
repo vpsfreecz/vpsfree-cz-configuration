@@ -3,16 +3,59 @@
   wildcardHost = "*.workspace.aitherdev.int.vpsfree.cz";
   aliases = [ "vpsfree-cz-workspace.aitherdev.int.vpsfree.cz" ];
   snajpagentRuntime = {
-    enable = false;
+    enable = true;
     new = {
       workspaceName = "vpsfree-cz";
       workspaceRoot = "/home/aither/workspace/ai/vpsfree.cz";
       gatewayProvider = "codex-lb";
+      gatewayTurns = "read";
       teamAuthority = {
         registry = "/home/aither/.config/dev-workspaces/registry.json";
         user_state_root = "/home/aither/.local/state/dev-workspaces";
         host_profile = "/home/aither/.local/state/dev-workspaces/profile";
         authority_dir = "/run/user/1000/dev-workspaces/vpsfree-cz/authority";
+      };
+      selectionMenu = {
+        initial = {
+          provider = "codex-lb";
+          model = "gpt-6.3-astra";
+          effort = "low";
+        };
+        fallback = {
+          model = "gpt-6-luna";
+          effort = "low";
+          daybreak = true;
+        };
+        profiles = [
+          {
+            provider = "codex-lb";
+            models = [
+              {
+                model = "gpt-6.3-astra";
+                efforts = [
+                  "low"
+                  "xhigh"
+                ];
+              }
+              {
+                model = "gpt-6.2-sol";
+                efforts = [
+                  "high"
+                  "xhigh"
+                ];
+              }
+            ];
+          }
+          {
+            provider = "openai";
+            models = [
+              {
+                model = "gpt-6-luna";
+                efforts = [ "low" ];
+              }
+            ];
+          }
+        ];
       };
     };
   };

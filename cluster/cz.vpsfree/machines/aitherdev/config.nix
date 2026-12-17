@@ -104,6 +104,15 @@ in
     flakeInputs.${devWorkspaceInput}.nixosModules.host
   ];
 
+  environment.etc."dev-workspaces/snajpagent-direct.json" = {
+    mode = "0444";
+    text = builtins.toJSON (
+      import ./snajpagent-direct.nix {
+        inherit (devWorkspaceSite.snajpagentRuntime.new) workspaceName selectionMenu;
+      }
+    );
+  };
+
   services.dev-workspaces = {
     enable = true;
     piRuntime = {
