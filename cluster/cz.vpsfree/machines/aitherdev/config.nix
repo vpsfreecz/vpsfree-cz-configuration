@@ -113,6 +113,18 @@ in
     );
   };
 
+  environment.etc."dev-workspaces/snajpagent-paired-files.json" = {
+    mode = "0444";
+    text = builtins.toJSON {
+      schema = 1;
+      workspace_name = devWorkspaceSite.snajpagentRuntime.new.workspaceName;
+      workspace_root = devWorkspaceSite.snajpagentRuntime.new.workspaceRoot;
+      direct_upload = true;
+      recovery = true;
+      download = true;
+    };
+  };
+
   services.dev-workspaces = {
     enable = true;
     piRuntime = {
