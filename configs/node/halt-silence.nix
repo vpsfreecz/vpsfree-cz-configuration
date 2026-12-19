@@ -34,6 +34,7 @@ in
   environment.systemPackages = with pkgs; [ prometheus-alertmanager ];
 
   runit.halt.hooks = {
+    # Pass the HTTP config explicitly rather than relying on amtool's XDG lookup.
     "alertmanager-silence".source = pkgs.writeScript "alertmanager-silence" ''
       #!${pkgs.bash}/bin/bash
 
@@ -48,6 +49,7 @@ in
         echo "Silencing fqdn=${confMachine.host.fqdn} on $alerter"
         ${pkgs.prometheus-alertmanager}/bin/amtool silence add \
           --alertmanager.url=$alerter \
+          --http.config.file=${httpConfigFile} \
           --timeout=5s \
           --author=$USER@${confMachine.host.fqdn} \
           --comment="$comment" \
