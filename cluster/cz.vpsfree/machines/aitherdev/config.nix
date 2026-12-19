@@ -125,6 +125,17 @@ in
     };
   };
 
+  environment.etc."dev-workspaces/snajpagent-paired-fork.json" = {
+    mode = "0444";
+    text = builtins.toJSON {
+      schema = 1;
+      workspace_name = devWorkspaceSite.snajpagentRuntime.new.workspaceName;
+      workspace_root = devWorkspaceSite.snajpagentRuntime.new.workspaceRoot;
+      destination_app = "/nix/store/zgiq7y38agqd91v3d6g6m97cxxrlpmka-dev-workspace-0.2.0";
+      fork_transfer = true;
+    };
+  };
+
   services.dev-workspaces = {
     enable = true;
     piRuntime = {
