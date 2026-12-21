@@ -1314,11 +1314,11 @@
         "ruby-lxc": "ruby-lxc_4"
       },
       "locked": {
-        "lastModified": 1797788856,
-        "narHash": "sha256-NfamjXs6TfU5ccSdYUk3cbQf9gHWsCIguM6xeYdxeSM=",
+        "lastModified": 1797868639,
+        "narHash": "sha256-vptjr1q7Y4etffIE40x2d77vdMO4la0vLPVI6r79j3U=",
         "owner": "vpsfreecz",
         "repo": "vpsadminos",
-        "rev": "539d4823c999175b97c429bc9e016999c886d3b9",
+        "rev": "6c8f501bcd1b7d3ae5286c66c7f80afb13b4f0f1",
         "type": "github"
       },
       "original": {
