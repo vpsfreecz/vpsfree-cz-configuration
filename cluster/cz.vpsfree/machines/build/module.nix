@@ -48,15 +48,15 @@
         ];
 
         buildGenerations = {
-          min = 10;
-          max = 20;
-          maxAge = 180 * 24 * 60 * 60;
+          min = 8;
+          max = 16;
+          maxAge = 150 * 24 * 60 * 60;
         };
 
         hostGenerations = {
-          min = 20;
-          max = 30;
-          maxAge = 360 * 24 * 60 * 60;
+          min = 15;
+          max = 25;
+          maxAge = 240 * 24 * 60 * 60;
         };
       };
     };
