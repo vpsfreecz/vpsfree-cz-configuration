@@ -25,6 +25,8 @@ in
       ];
       queues = {
         storage.threads = 4;
+        zfs_destroy.threads = 4;
+        zfs_destroy.urgent = 2;
         zfs_recv.threads = 36;
         zfs_recv.start_delay = 10;
         zfs_send.start_delay = 10;
