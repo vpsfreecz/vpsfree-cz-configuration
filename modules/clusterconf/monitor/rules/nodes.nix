@@ -484,7 +484,7 @@
           frequency = "2m";
         };
         annotations = {
-          summary = "Block devices not showing any writes (instance {{ $labels.instance }})";
+          summary = "Block devices not showing any writes on {{ $labels.fqdn }}";
           description = ''
             Block devices not showing any writes
 
@@ -504,7 +504,7 @@
           frequency = "2m";
         };
         annotations = {
-          summary = "Block devices not showing any writes (instance {{ $labels.instance }})";
+          summary = "Block devices not showing any writes on {{ $labels.fqdn }}";
           description = ''
             Block devices not showing any writes
 
@@ -883,7 +883,7 @@
           severity = "warning";
         };
         annotations = {
-          summary = "Too many VPS with uninterruptible (D) processes (instance {{ $labels.instance }})";
+          summary = "Too many VPS with uninterruptible (D) processes on {{ $labels.fqdn }}";
           description = ''
             VALUE = {{ $value }}
             LABELS: {{ $labels }}
