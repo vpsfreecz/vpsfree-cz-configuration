@@ -1389,7 +1389,7 @@
 
       {
         alert = "NodeDownCritical";
-        expr = ''max by (fqdn) (probe_success{job="nodes-ping-netif"}) == 0'';
+        expr = ''max by (fqdn, alias) (probe_success{job="nodes-ping-netif"}) == 0'';
         for = "30s";
         labels = {
           alertclass = "nodedown";
@@ -1397,9 +1397,9 @@
           frequency = "2m";
         };
         annotations = {
-          summary = "Node is down (instance {{ $labels.instance }})";
+          summary = "Node {{ $labels.fqdn }} is down";
           description = ''
-            {{ $labels.instance }} does not respond to ping on any network interface
+            {{ $labels.fqdn }} does not respond to ping on any network interface
 
             LABELS: {{ $labels }}
           '';
@@ -1408,7 +1408,7 @@
 
       {
         alert = "NodeDownFatal";
-        expr = ''max by (fqdn) (probe_success{job="nodes-ping-netif"}) == 0'';
+        expr = ''max by (fqdn, alias) (probe_success{job="nodes-ping-netif"}) == 0'';
         for = "90s";
         labels = {
           alertclass = "nodedown";
@@ -1416,9 +1416,9 @@
           frequency = "2m";
         };
         annotations = {
-          summary = "Node is down (instance {{ $labels.instance }})";
+          summary = "Node {{ $labels.fqdn }} is down";
           description = ''
-            {{ $labels.instance }} does not respond to ping on any network interface
+            {{ $labels.fqdn }} does not respond to ping on any network interface
 
             LABELS: {{ $labels }}
           '';
