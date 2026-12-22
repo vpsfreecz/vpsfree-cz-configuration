@@ -152,7 +152,9 @@ jobs:
             git show HEAD:flake.lock > "$RUNNER_TEMP/flake-update-final.lock"
             confctl inputs check-update \
               --old-lock "$RUNNER_TEMP/flake-update-baseline.lock" \
-              --new-lock "$RUNNER_TEMP/flake-update-final.lock"
+              --new-lock "$RUNNER_TEMP/flake-update-final.lock" \
+              nixpkgsStable nixpkgsProduction nixpkgsStaging nixpkgsUnstable \
+              vpsadminosStaging vpsadminosOsStaging
             git push origin master
           EOF
 
