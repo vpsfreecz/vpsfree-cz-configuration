@@ -93,11 +93,11 @@
         "vpsadminos": "vpsadminos"
       },
       "locked": {
-        "lastModified": 1797376721,
-        "narHash": "sha256-4RV0FiX5rSyjw9GZ0+LqfgxA+xp7pi8hKQ+YJZr+NiQ=",
+        "lastModified": 1797974638,
+        "narHash": "sha256-WxoAplF0JrQu6EUa2l+hK6YqBFFIyPW5HAk55bhsmrY=",
         "owner": "vpsfreecz",
         "repo": "confctl",
-        "rev": "404450cc62dbdf13a6ab99de7e9d7f4ba15332ad",
+        "rev": "3684ea7746b3d5c930d6c2fad25336230b88be56",
         "type": "github"
       },
       "original": {
