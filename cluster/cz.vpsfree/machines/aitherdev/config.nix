@@ -104,6 +104,38 @@ in
     flakeInputs.${devWorkspaceInput}.nixosModules.host
   ];
 
+  environment.etc."dev-workspaces/snajpagent-direct.json" = {
+    mode = "0444";
+    text = builtins.toJSON (
+      import ./snajpagent-direct.nix {
+        inherit (devWorkspaceSite.snajpagentRuntime.new) workspaceName selectionMenu;
+      }
+    );
+  };
+
+  environment.etc."dev-workspaces/snajpagent-paired-files.json" = {
+    mode = "0444";
+    text = builtins.toJSON {
+      schema = 1;
+      workspace_name = devWorkspaceSite.snajpagentRuntime.new.workspaceName;
+      workspace_root = devWorkspaceSite.snajpagentRuntime.new.workspaceRoot;
+      direct_upload = true;
+      recovery = true;
+      download = true;
+    };
+  };
+
+  environment.etc."dev-workspaces/snajpagent-paired-fork.json" = {
+    mode = "0444";
+    text = builtins.toJSON {
+      schema = 1;
+      workspace_name = devWorkspaceSite.snajpagentRuntime.new.workspaceName;
+      workspace_root = devWorkspaceSite.snajpagentRuntime.new.workspaceRoot;
+      destination_app = "/nix/store/sqjaycdfiwr8wkwcmh3wabs4kjqw21j6-dev-workspace-0.2.0";
+      fork_transfer = true;
+    };
+  };
+
   services.dev-workspaces = {
     enable = true;
     piRuntime = {
@@ -122,7 +154,12 @@ in
     owner = "aither";
     ownerGroup = "workspace-portal-owner";
     proxyGroup = "workspace-portal-proxy";
-    inherit (devWorkspaceSite) hostName wildcardHost aliases;
+    inherit (devWorkspaceSite)
+      hostName
+      wildcardHost
+      aliases
+      snajpagentRuntime
+      ;
     listenAddress = "172.16.106.40";
     auth = {
       user = "aither";
