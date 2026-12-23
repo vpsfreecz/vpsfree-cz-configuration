@@ -69,17 +69,17 @@
     "codex-web": {
       "flake": false,
       "locked": {
-        "lastModified": 1797359847,
-        "narHash": "sha256-OdzuX/aDD1GCFTS/ikeVqbczeQbUOxnjWr4hxSYeYA4=",
+        "lastModified": 1798030170,
+        "narHash": "sha256-v7o3ujnbIveEiVDyx9ZUuQuuCx9n3h3qsGbYsWpt8Ys=",
         "owner": "aither64",
         "repo": "codex-web",
-        "rev": "ce42c501ad6ac5736a17dc2416166840ead115ad",
+        "rev": "025d8b237e564b4392e0844e9145ca78ee33e9f9",
         "type": "github"
       },
       "original": {
         "owner": "aither64",
         "repo": "codex-web",
-        "rev": "ce42c501ad6ac5736a17dc2416166840ead115ad",
+        "rev": "025d8b237e564b4392e0844e9145ca78ee33e9f9",
         "type": "github"
       }
     },
@@ -111,14 +111,15 @@
         "codex-web": "codex-web",
         "llm-agents": "llm-agents",
         "nixpkgs": "nixpkgs_4",
-        "pi": "pi"
+        "pi": "pi",
+        "snajpagent": "snajpagent"
       },
       "locked": {
-        "lastModified": 1797409078,
-        "narHash": "sha256-0k8pojsQW9bRfEshj/Xfqz3eJz8eItt10oezIP3zBi0=",
+        "lastModified": 1798064964,
+        "narHash": "sha256-RMt4ZdYvYZFK3xachtinqXZKzqPOREb6kF4EHkd6Mls=",
         "owner": "aither64",
         "repo": "dev-workspace",
-        "rev": "27fb1af10869f7a4fb6aa174530854ba8447b34e",
+        "rev": "d667e9d697ed6f5131c775b6a832cd7f25236cdb",
         "type": "github"
       },
       "original": {
@@ -326,7 +327,7 @@
     "impermanence_2": {
       "inputs": {
         "home-manager": "home-manager_3",
-        "nixpkgs": "nixpkgs_7"
+        "nixpkgs": "nixpkgs_8"
       },
       "locked": {
         "lastModified": 1797613556,
@@ -345,7 +346,7 @@
     "impermanence_3": {
       "inputs": {
         "home-manager": "home-manager_4",
-        "nixpkgs": "nixpkgs_8"
+        "nixpkgs": "nixpkgs_9"
       },
       "locked": {
         "lastModified": 1797613556,
@@ -364,7 +365,7 @@
     "impermanence_4": {
       "inputs": {
         "home-manager": "home-manager_5",
-        "nixpkgs": "nixpkgs_9"
+        "nixpkgs": "nixpkgs_10"
       },
       "locked": {
         "lastModified": 1797613556,
@@ -383,7 +384,7 @@
     "impermanence_5": {
       "inputs": {
         "home-manager": "home-manager_6",
-        "nixpkgs": "nixpkgs_10"
+        "nixpkgs": "nixpkgs_11"
       },
       "locked": {
         "lastModified": 1792739756,
@@ -425,7 +426,7 @@
       "inputs": {
         "bun2nix": "bun2nix_2",
         "flake-parts": "flake-parts_2",
-        "nixpkgs": "nixpkgs_6",
+        "nixpkgs": "nixpkgs_7",
         "systems": "systems_2",
         "treefmt-nix": "treefmt-nix"
       },
@@ -781,6 +782,22 @@
     },
     "nixpkgs_11": {
       "locked": {
+        "lastModified": 1768564909,
+        "narHash": "sha256-Kell/SpJYVkHWMvnhqJz/8DqQg2b6PguxVWOuadbHCc=",
+        "owner": "nixos",
+        "repo": "nixpkgs",
+        "rev": "e4bae1bd10c9c57b2cf517953ab70060a828ee6f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nixos",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs_12": {
+      "locked": {
         "lastModified": 1794165970,
         "narHash": "sha256-XuAV2cUwaod3Bt4XFVqiXz3v1w2ex16W6Sv4S7EWres=",
         "owner": "NixOS",
@@ -829,16 +846,16 @@
     },
     "nixpkgs_4": {
       "locked": {
-        "lastModified": 1788405554,
-        "narHash": "sha256-r2f1oUwixlgq9zOdYLqJLfS/lWBT60/IITjhTKI59JU=",
+        "lastModified": 1797089183,
+        "narHash": "sha256-8pBgmprtVWV3hA7J31K7NwHl9W8G9B27mjrBEAHa/yM=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "a5cc6f2c37bf518436dc8d1c288ccd0c43c2f4c4",
+        "rev": "ff8c1669a92f2e940794464130164ea73ed8c9a6",
         "type": "github"
       },
       "original": {
         "owner": "NixOS",
-        "ref": "nixos-26.05",
+        "ref": "nixos-26.11",
         "repo": "nixpkgs",
         "type": "github"
       }
@@ -861,6 +878,22 @@
     },
     "nixpkgs_6": {
       "locked": {
+        "lastModified": 1796288735,
+        "narHash": "sha256-T8KUB70oTLD9fjeCP0yS2gNVD4FiVTParnFUtZy42oI=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "dd3cfcafd3168dacca0c76edcb40f60247041ade",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-26.11",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs_7": {
+      "locked": {
         "lastModified": 1795249095,
         "narHash": "sha256-8JDgyVvWUZg5m9hNlL8Ge9aT647ng3Ukc8NPMiKNTPQ=",
         "owner": "NixOS",
@@ -871,22 +904,6 @@
       "original": {
         "owner": "NixOS",
         "ref": "nixpkgs-unstable",
-        "repo": "nixpkgs",
-        "type": "github"
-      }
-    },
-    "nixpkgs_7": {
-      "locked": {
-        "lastModified": 1768564909,
-        "narHash": "sha256-Kell/SpJYVkHWMvnhqJz/8DqQg2b6PguxVWOuadbHCc=",
-        "owner": "nixos",
-        "repo": "nixpkgs",
-        "rev": "e4bae1bd10c9c57b2cf517953ab70060a828ee6f",
-        "type": "github"
-      },
-      "original": {
-        "owner": "nixos",
-        "ref": "nixos-unstable",
         "repo": "nixpkgs",
         "type": "github"
       }
@@ -1050,6 +1067,25 @@
         "owner": "vpsfreecz",
         "ref": "2026-06-03-nixos-26-05-port",
         "repo": "ruby-lxc",
+        "type": "github"
+      }
+    },
+    "snajpagent": {
+      "inputs": {
+        "nixpkgs": "nixpkgs_6"
+      },
+      "locked": {
+        "lastModified": 1797022177,
+        "narHash": "sha256-rZ0nl/phhFw55skL4fLP19YPKSVcT/wTIYtDzrY3rn8=",
+        "owner": "snajpa",
+        "repo": "snajpagent",
+        "rev": "a7c2d628845d19399bb57a7c02f04aa3ab2ee38c",
+        "type": "github"
+      },
+      "original": {
+        "owner": "snajpa",
+        "repo": "snajpagent",
+        "rev": "a7c2d628845d19399bb57a7c02f04aa3ab2ee38c",
         "type": "github"
       }
     },
@@ -1331,7 +1367,7 @@
       "inputs": {
         "impermanence": "impermanence_5",
         "netlinkrb": "netlinkrb_5",
-        "nixpkgs": "nixpkgs_11",
+        "nixpkgs": "nixpkgs_12",
         "nixpkgsUnstable": "nixpkgsUnstable_3",
         "ruby-lxc": "ruby-lxc_5"
       },
