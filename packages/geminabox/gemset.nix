@@ -59,10 +59,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "13r8mjqk8slscc8rxfhfrqglks131sb78ay4dklcafd7xm6ia247";
+      sha256 = "0788dhywx17mp98vc03iyv928c4jbh5k19zcc70jqi4ipxckn4q3";
       type = "gem";
     };
-    version = "2.15.1";
+    version = "2.17.0";
   };
   faraday-net_http = {
     dependencies = [ "net-http" ];
@@ -112,10 +112,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "11zc9b3nipvyw7p5fysfzhxcizl5knrvcw9imfbb5zz6kqm24kja";
+      sha256 = "0nbpy5zjskqvrpqwbb3820607608kdv10k9qi55z84i0m179ify0";
       type = "gem";
     };
-    version = "3.2.0";
+    version = "3.3.2";
   };
   logger = {
     groups = [ "default" ];
@@ -166,10 +166,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "09vwk1kab811q2qyk9yh9imc6naz22zzfarzqirljwh5gbizcbqs";
+      sha256 = "0j5c3ac0ixk2zxcm38cq38aq93sa69xl8dgs7sa243128y2lr6rd";
       type = "gem";
     };
-    version = "0.10.0";
+    version = "0.11.1";
   };
   net-protocol = {
     dependencies = [ "timeout" ];
@@ -236,10 +236,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "095ysfyffy763maz5mx30vhi67dvym25v1ms2vadyz2sja4k0lv5";
+      sha256 = "02hdchi24ixs215by8kxb0g3gj5s653q2k94qjwmx9320lgrmz99";
       type = "gem";
     };
-    version = "3.4.5";
+    version = "3.5.2";
   };
   rss = {
     dependencies = [ "rexml" ];
@@ -247,10 +247,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "1ayi296p6gdf15h28ckbd9g9d8499sd0fn91x7dpxmlisv21xvrp";
+      sha256 = "1b0gcnz8mlbri50qviqah311b33ndhyh5sfcyp4k78d0xli8dpcg";
       type = "gem";
     };
-    version = "0.3.3";
+    version = "0.3.4";
   };
   rubygems-generate_index = {
     groups = [ "default" ];
@@ -321,9 +321,9 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "1yv9n69g99wldlx04q3my61jy5cf75z5xvd0n1465vxvxac2wac9";
+      sha256 = "16ahvh0ip9nqmg6vnsbv50pcrkrzyx0wv0z0wql82yfhsjmgrrq6";
       type = "gem";
     };
-    version = "1.1.2";
+    version = "1.1.4";
   };
 }
