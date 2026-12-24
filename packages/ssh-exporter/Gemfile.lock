@@ -12,10 +12,10 @@ GEM
   remote: https://rubygems.org/
   specs:
     base64 (0.3.0)
-    nio4r (2.7.5)
+    nio4r (2.8.1)
     prometheus-client (4.2.5)
       base64
-    puma (8.2.0)
+    puma (8.2.1)
       nio4r (~> 2.0)
     rack (3.2.9)
 
