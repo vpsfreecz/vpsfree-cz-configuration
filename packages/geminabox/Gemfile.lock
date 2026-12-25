@@ -43,7 +43,7 @@ GEM
       base64 (>= 0.1.0)
       rack (>= 3.0.0)
     reentrant_flock (0.1.1)
-    rexml (3.5.2)
+    rexml (3.5.3)
     rss (0.3.4)
       rexml
     rubygems-generate_index (1.2.0)
