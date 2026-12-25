@@ -36,6 +36,24 @@ selected by the `devWorkspace` role. Reserve the machine and use the normal
 configuration and user-profile switch procedures at their respective approval
 gates.
 
+## Model choices for new workers
+
+Prepend a new entry to the list in
+`cluster/cz.vpsfree/machines/aitherdev/snajpagent-models.nix`. Only
+the first entry supplies choices for new workers. Leave prior entries in
+place for running sessions and their recovery. Compare each
+provider's visible
+models and reasoning efforts with its catalog. The gateway also handles
+private IRC replies for subscription teams. The initial gateway effort must
+work on the original-effort fallback model. The primary can use additional
+efforts in Settings after launch.
+
+Install the generated `/etc/dev-workspaces/snajpagent-models.json`
+alongside the original declarations. It changes only the model and effort
+lists. Keep the original declarations for existing launches, and retain
+the current lists while their sessions need them for recovery. Check New
+and the settings of a retained worker after reconnecting the portal.
+
 ## Direct Daybreak roles
 
 Keep `snajpagent-direct.json` byte for byte. Existing workers use the

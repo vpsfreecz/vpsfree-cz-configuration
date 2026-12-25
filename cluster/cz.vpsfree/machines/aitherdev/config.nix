@@ -104,6 +104,11 @@ in
     flakeInputs.${devWorkspaceInput}.nixosModules.host
   ];
 
+  environment.etc."dev-workspaces/snajpagent-models.json" = {
+    mode = "0444";
+    text = builtins.toJSON (import ./snajpagent-models.nix);
+  };
+
   environment.etc."dev-workspaces/snajpagent-direct.json" = {
     mode = "0444";
     text = builtins.toJSON (
