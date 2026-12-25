@@ -35,3 +35,29 @@ see `docs/snajpagent-runtime-host.md` in the
 selected by the `devWorkspace` role. Reserve the machine and use the normal
 configuration and user-profile switch procedures at their respective approval
 gates.
+
+## Direct Daybreak roles
+
+Keep `snajpagent-direct.json` byte for byte. Existing workers use the
+digest of the entire launch menu for Send, Resume and Revive. Aitherdev
+installs the expanded menu separately in
+`/etc/dev-workspaces/snajpagent-direct-roles-v1.json`. Only requests with
+a saved role mapping use it. Keep both files while those workers or
+reservations exist.
+
+1. Compare the candidate New and Direct declarations with the installed
+   files. Protect active rooms against replacement of watched files.
+   Install the additional declaration before enabling the role preset.
+   Older readers ignore the new file.
+2. Build the matching primary and viewer. Verify the writer, readers,
+   CLI, retained owners and readiness records under the serving locks.
+   Run the candidate's paired inventory check with the original profile.
+3. Reconnect the portal to load both menus. Check the socket peer and
+   the registered route. Verify both Daybreak roles and efforts on New,
+   then verify access to existing Direct sessions and their original
+   launch settings.
+
+If activation fails before the new writer accepts work, restore the previous
+selection under the same locks after proving it has no new owners or requests.
+Otherwise keep the compatible reader, writer and menus and recover forward.
+The runtime's paired serving procedure describes the readiness checks.

@@ -1,4 +1,8 @@
-{ workspaceName, selectionMenu }:
+{
+  workspaceName,
+  selectionMenu,
+  rolePresets ? false,
+}:
 let
   profiles = selectionMenu.profiles;
   gateway = builtins.head profiles;
@@ -10,6 +14,18 @@ let
       "xhigh"
     ];
   };
+  # Direct workers use the same model and effort for private IRC replies.
+  daybreakModels =
+    if !rolePresets then
+      [ ]
+    else
+      [
+        (sol // { model = "gpt-6.1-sol"; })
+        {
+          model = "gpt-6-astra";
+          efforts = [ "xhigh" ];
+        }
+      ];
 in
 {
   schema = 1;
@@ -21,24 +37,27 @@ in
       effort = "low";
     };
     profiles = [
-      (gateway // { models = gateway.models ++ [ sol ]; })
+      (gateway // { models = gateway.models ++ [ sol ] ++ daybreakModels; })
       (
         subscription
         // {
-          models = subscription.models ++ [
-            sol
-            {
-              model = "gpt-6.2-sol";
-              efforts = [
-                "high"
-                "xhigh"
-              ];
-            }
-            {
-              model = "gpt-6.3-astra";
-              efforts = [ "xhigh" ];
-            }
-          ];
+          models =
+            subscription.models
+            ++ [
+              sol
+              {
+                model = "gpt-6.2-sol";
+                efforts = [
+                  "high"
+                  "xhigh"
+                ];
+              }
+              {
+                model = "gpt-6.3-astra";
+                efforts = [ "xhigh" ];
+              }
+            ]
+            ++ daybreakModels;
         }
       )
     ];

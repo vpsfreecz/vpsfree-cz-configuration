@@ -113,6 +113,17 @@ in
     );
   };
 
+  # Existing workers bind the complete direct menu into their launch digest.
+  environment.etc."dev-workspaces/snajpagent-direct-roles-v1.json" = {
+    mode = "0444";
+    text = builtins.toJSON (
+      import ./snajpagent-direct.nix {
+        inherit (devWorkspaceSite.snajpagentRuntime.new) workspaceName selectionMenu;
+        rolePresets = true;
+      }
+    );
+  };
+
   environment.etc."dev-workspaces/snajpagent-paired-files.json" = {
     mode = "0444";
     text = builtins.toJSON {
