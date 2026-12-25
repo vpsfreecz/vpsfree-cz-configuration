@@ -42,8 +42,16 @@ Keep `snajpagent-direct.json` byte for byte. Existing workers use the
 digest of the entire launch menu for Send, Resume and Revive. Aitherdev
 installs the expanded menu separately in
 `/etc/dev-workspaces/snajpagent-direct-roles-v1.json`. Only requests with
-a saved role mapping use it. Keep both files while those workers or
-reservations exist.
+a saved role mapping use the expanded menu to render the launch settings.
+
+Supervisors started with both files check both declarations for Direct
+operations, including Standard team starts and Resume. Keep both files
+unchanged while any of these supervisors, recovery operations, mapped
+sessions or reservations remain. Removing either file early can hold
+unrelated Direct operations. To withdraw a preset, change the offer and
+keep the menus. Use a new versioned declaration for future additions.
+Before a host switch compare each installed file with the candidate using
+`cmp`. On the first deployment only the original file exists.
 
 1. Compare the candidate New and Direct declarations with the installed
    files. Protect active rooms against replacement of watched files.
@@ -61,3 +69,25 @@ If activation fails before the new writer accepts work, restore the previous
 selection under the same locks after proving it has no new owners or requests.
 Otherwise keep the compatible reader, writer and menus and recover forward.
 The runtime's paired serving procedure describes the readiness checks.
+
+### Verify paired Start
+
+Use the primary package declared by the running viewer for Snajpagent
+Start. The profile and the stable CLI link can still point to older
+helpers. From the registered workspace, check the selected command
+without creating a session.
+
+```sh
+unit=workspace-portal@vpsfree-cz.service
+pid=$(systemctl --user show "$unit" -p MainPID --value)
+viewer=$(dirname "$(dirname "$(readlink -e "/proc/$pid/exe")")")
+primary=$(jq -er .primaryPackage "$viewer/share/dev-workspace/portal-serving.json")
+cmp "$primary/share/dev-workspace/daybreak-starting-preset.json" \
+  "$viewer/share/dev-workspace/daybreak-starting-preset.json"
+"$primary/bin/dev-session" --workspace vpsfree-cz start --backend snajpagent --help
+```
+
+For a new Daybreak session use that command with the session name,
+`--provider openai --daybreak` and the desired team in place of `--help`.
+Check that the primary has schema 3 and the expected Snajpagent mapping.
+The Codex Daybreak command continues to use the viewer.
