@@ -5,6 +5,15 @@
   snajpagentRuntime = {
     enable = true;
     new = {
+      # The user profile retains these applications. Authorize only
+      # the tested predecessor builds and their detached successor.
+      update = {
+        target = "/nix/store/ga1b47x74qpiq9ks1bzfqyk1kyx03dqf-dev-workspace-0.2.0";
+        sources = [
+          "/nix/store/40q9a05xqbvpgbfgwdc6q550ij9cxvjb-dev-workspace-0.2.0"
+          "/nix/store/3kpq3gnycdh5k0r1zm49ka3ljcl0gaia-dev-workspace-0.2.0"
+        ];
+      };
       workspaceName = "vpsfree-cz";
       workspaceRoot = "/home/aither/workspace/ai/vpsfree.cz";
       gatewayProvider = "codex-lb";
