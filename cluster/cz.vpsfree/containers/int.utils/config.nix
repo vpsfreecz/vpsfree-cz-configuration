@@ -57,11 +57,11 @@ in
     virtualHosts."utils.vpsfree.cz" = {
       locations."= /adminer/adminer.php" =
         let
-          version = "5.0.5";
+          version = "6.3.4";
 
           script = pkgs.fetchurl {
             url = "https://github.com/vrana/adminer/releases/download/v${version}/adminer-${version}-en.php";
-            sha256 = "sha256-ShqyKfU7/+V8E7Dk8IstrvZ2rUFSmxnBWQPG3iwJ7f4=";
+            sha256 = "sha256-iJPcXFjgUov59YDTEfPxvcF2WwYUtUr3eHHa/5O3Uw4=";
           };
 
           rootDir = pkgs.runCommand "adminer-root" { } ''
