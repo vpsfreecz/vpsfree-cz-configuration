@@ -152,8 +152,10 @@
         confDir = ./.;
         inherit inputs channels;
       };
+      nodeHostKeySpecs = import ./tools/lib/node-host-keys.nix { pkgs = devPkgs; };
     in
     {
+      lib.nodeHostKeySpecs = nodeHostKeySpecs;
       confctl = confctlOutputs // {
         settings = confctlOutputs.settings // {
           nix = confctlOutputs.settings.nix // {
@@ -168,6 +170,9 @@
         extraPackages = with devPkgs; [
           bundix
           bundler-audit
+          openssh
+          rsync
+          util-linux
         ];
       };
       checks.${system} = {
