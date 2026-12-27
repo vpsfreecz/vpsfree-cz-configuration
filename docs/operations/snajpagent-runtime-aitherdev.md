@@ -109,3 +109,28 @@ For a new Daybreak session use that command with the session name,
 `--provider openai --daybreak` and the desired team in place of `--help`.
 Check that the primary has schema 3 and the expected Snajpagent mapping.
 The Codex Daybreak command continues to use the viewer.
+
+## Updating a team after a failed first turn
+
+The update target in `dev-workspace-site.nix` uses a repaired native
+writer. It can restore a team whose first request failed before it
+produced a public chat entry. The primary still starts new sessions.
+Older workers use `updatePackage` in the viewer declaration to find
+their CLI. Check the actual update destination with the running viewer
+identified above.
+
+```sh
+readlink "$viewer/share/dev-workspace/snajpagent-update-target"
+```
+
+Compare that path with the configured target and the update helper’s
+policy. Before changing the target, run the packaged team update check
+against every configured source. Keep the existing viewer and helper
+available until the new pair passes its checks.
+
+The append procedure in the runtime guide covers predecessors that
+share the primary’s native writer. This repaired target has a different
+writer. To make it a source for another update, first qualify its
+executable and CLI as a retained pair in the next viewer and supervisor.
+After a team adopts the repair, keep a viewer that supports it. If the
+update stops midway, resume the saved operation with that viewer.
