@@ -9,7 +9,7 @@ machine. Update external callers to use these paths and machine names.
 | Command | Scope |
 | --- | --- |
 | `./tools/generate-node-secrets` | Fill missing secrets for one node or rotate its SSH keys. |
-| `./tools/install-ssh-host-keys` | Install and verify SSH host keys on a running node. |
+| `./tools/install-ssh-host-keys` | Install SSH host keys on a running node and verify the ones sshd uses. |
 | `./tools/update-node-secrets` | Copy template files to all node directories, overwriting existing values. |
 | `./tools/upload-node-secrets` | Copy all secrets to the specified running nodes. |
 
@@ -93,19 +93,24 @@ An older image may restore an earlier key or generate a temporary one.
 
 ## Install on a running node
 
-Keep an administrative session open. From the build machine, run
-`./tools/install-ssh-host-keys "$node"`. It requires noninteractive root
-SSH access and at least one host key shared with the build machine. It transfers the
-configured pairs over a verified connection. If sshd lacks a required
-host key type, update the node configuration first.
+Run `./tools/install-ssh-host-keys "$node"` on the build machine before
+switching the node to a system that adds a host key type. This puts the
+key in place before the new sshd service would generate one. Keep an
+administrative session open. The installer needs noninteractive root SSH
+access and at least one host key shared with the build machine.
 
-The installer replaces temporary keys found only in `/etc/ssh`. A different
-identity in `/var/secrets` stops the install before any key changes. Both
-directories receive private keys with mode `0600` and public keys with mode
-`0644`. After changes the command validates and reloads sshd, then checks
-each identity over a fresh SSH connection. Avoid `./tools/upload-node-secrets`
-during key changes. It writes all secrets to `/var/secrets` and bypasses
-these checks.
+The installer copies every generated pair to `/var/secrets` and `/etc/ssh`
+over a verified connection. Private keys get mode `0600` and public keys
+get mode `0644`. It replaces temporary keys found only in `/etc/ssh`.
+A different identity in `/var/secrets` stops the install before any key
+changes. Avoid `./tools/upload-node-secrets` during key changes. It writes
+all secrets to `/var/secrets` and bypasses these checks.
+
+The installer reports each key as `installed` or `unchanged`. It reloads
+sshd when a configured key changes and verifies each configured identity
+over a fresh SSH connection. A key marked `unused by current sshd` is
+already on disk. This is normal on older nodes. Rerun the same command
+after the switch to verify that sshd serves the new key.
 
 If verification fails, use the open session to check the files and run
 `sshd -t -f /etc/ssh/sshd_config`. If the files are correct but sshd still
@@ -119,8 +124,9 @@ new fingerprint. Verify again after the next normal network boot.
   For Ed25519, run `./tools/generate-node-secrets --recreate ed25519 "$node"`.
   Publish the checked images, then use
   `./tools/install-ssh-host-keys --replace "$node"` to authorize differences in
-  stored identities. This flag covers all configured pairs. Check for
-  other differences first. For live rotation, change one type at a time
+  stored identities. This flag covers every generated pair, including
+  keys the current sshd leaves unused. Check for other differences first.
+  For live rotation, change one type at a time
   to keep a trusted key for the next connection.
 - To replace every configured SSH host key, back up all pairs outside
   the image directory and run

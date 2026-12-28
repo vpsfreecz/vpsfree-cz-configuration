@@ -23,9 +23,12 @@ trap 'rm -r -- "$tmp"' EXIT
 
 files=()
 algorithms=()
+declare -A names=()
+key_width=0
 for spec in "${host_keys[@]}"; do
   type=${spec%:*}
   name=ssh_host_${type//-/_}_key
+  if (( ${#name} > key_width )); then key_width=${#name}; fi
   check_pair "$dir/$name" "$type"
   [[ -f $dir/$name.pub ]] || fail "Missing $name.pub"
   files+=("$name" "$name.pub")
@@ -33,6 +36,7 @@ for spec in "${host_keys[@]}"; do
   printf '%s %s %s\n' "$host" "$algorithm" "$key" >> "$tmp/known"
   # RSA uses SHA-2 signatures even though the public key format is ssh-rsa.
   if [[ $algorithm == ssh-rsa ]]; then algorithm=rsa-sha2-512; fi
+  names[$algorithm]=$name
   if [[ $algorithm == ssh-ed25519 ]]; then
     algorithms=("$algorithm" "${algorithms[@]}")
   else
@@ -58,11 +62,12 @@ connect() {
 
 # Run on the authenticated node. Preflight every key before changing either
 # directory. Only /var/secrets records identities from the boot image.
+# shellcheck disable=SC2329 # Sent to the remote shell by declare -f.
 install_keys() {
   set -euo pipefail
   umask 077
   local etc=/etc/ssh var=/var/secrets config=/etc/ssh/sshd_config
-  local active path name dest file public stored stage
+  local active path name dest file public stored stage usage action reload=false
   local -a changed=() obsolete=()
   exec 8< "$var"
   flock -n 8 || fail "Another SSH host key installation is running"
@@ -73,18 +78,31 @@ install_keys() {
   for spec in "${host_keys[@]}"; do
     type=${spec%:*}
     name=ssh_host_${type//-/_}_key
-    grep -Fxq "$etc/$name" <<< "$active" || fail "sshd does not use $name"
-    check_pair "$tmp/$name" "$type"
-    public=$(cut -d' ' -f1,2 "$tmp/public")
+    # Match configured paths even before the file exists, and aliases of
+    # existing keys in either destination.
+    usage=unused
+    while IFS= read -r path; do
+      if [[ $path == "$etc/$name" || $path == "$var/$name" ||
+            $path -ef $etc/$name || $path -ef $var/$name ]]; then
+        usage=active
+        break
+      fi
+    done <<< "$active"
+    # The build machine checked every pair. An older node may not even
+    # have an ssh-keygen that understands a key for the next system.
+    if [[ $usage == active ]]; then check_pair "$tmp/$name" "$type"; fi
+    public=$(cut -d' ' -f1,2 "$tmp/$name.pub")
+    action=unchanged
     for dest in "$var" "$etc"; do
       file=$dest/$name
       [[ ! -L $file && ! -L $file.pub ]] || fail "Unexpected symlink at $file"
       [[ ( ! -e $file || -f $file ) && ( ! -e $file.pub || -f $file.pub ) ]] ||
         fail "Unexpected file type at $file"
       if [[ $dest == "$var" && $replace == false ]]; then
-        if [[ -e $file ]]; then
+        if [[ -e $file ]] && ! cmp -s "$tmp/$name" "$file"; then
           install -m 0600 "$file" "$tmp/key"
-          stored=$(ssh-keygen -y -P "" -f "$tmp/key" | cut -d' ' -f1,2)
+          stored=$(ssh-keygen -y -P "" -f "$tmp/key" | cut -d' ' -f1,2) ||
+            fail "Cannot verify $file. Use --replace to rotate it."
           [[ $public == "$stored" ]] || fail "$file differs. Use --replace to rotate it."
         fi
         if [[ -e $file.pub ]]; then
@@ -95,8 +113,12 @@ install_keys() {
       if ! cmp -s "$tmp/$name" "$file" || ! cmp -s "$tmp/$name.pub" "$file.pub" ||
          [[ $(stat -c %a "$file") != 600 || $(stat -c %a "$file.pub") != 644 ]]; then
         changed+=("$file")
+        action=installed
+        if [[ $usage == active ]]; then reload=true; fi
       fi
     done
+    # The caller reads this report only if the entire installation succeeds.
+    echo "$name $action $usage"
   done
 
   if $prune; then
@@ -133,7 +155,7 @@ install_keys() {
     for file in "${obsolete[@]}"; do unlink "$file"; done
     sshd -t -f "$config"
   fi
-  if (( ${#changed[@]} + ${#obsolete[@]} )); then sv hup sshd; fi
+  if $reload || (( ${#obsolete[@]} )); then sv hup sshd >&2; fi
 }
 
 # One unchanged identity is enough to authorize a rotation. Never retry
@@ -146,11 +168,26 @@ done
 remote="$(declare -p host_keys replace prune)
 $(declare -f fail check_pair install_keys)
 install_keys"
-tar -C "$dir" -cf - "${files[@]}" | connect "$trusted" "$remote"
+tar -C "$dir" -cf - "${files[@]}" | connect "$trusted" "$remote" > "$tmp/report"
 
-# runit delivers HUP asynchronously. Check each identity on a fresh connection.
+# runit delivers HUP asynchronously. Verify only the currently configured keys.
 sleep 1
+exit_status=0
 for algorithm in "${algorithms[@]}"; do
-  connect "$algorithm" true
+  name=${names[$algorithm]}
+  status=$(awk -v key="$name" '$1 == key {print $2, $3}' "$tmp/report")
+  case $status in
+    "installed active"|"unchanged active")
+      if connect "$algorithm" true; then
+        result=verified
+      else
+        result="verification failed"
+        exit_status=1
+      fi
+      ;;
+    "installed unused"|"unchanged unused") result="unused by current sshd" ;;
+    *) fail "Invalid installation report for $host $name" ;;
+  esac
+  printf '%-24s  %-*s  %-9s  %s\n' "$host" "$key_width" "$name" "${status% *}" "$result"
 done
-echo "$host verified"
+exit "$exit_status"

@@ -109,7 +109,19 @@ ssh() {
   [[ -f served/$name.pub ]] || return 1
   grep -Fxq "$host $(cut -d' ' -f1,2 "served/$name.pub")" "$known" || return 1
   echo "$algorithm" >> connections
-  if [[ ${!#} != true ]]; then bash -c "${!#}"; fi
+  if [[ ${!#} != true ]]; then
+    if [[ -e old-node ]]; then
+      # Only the node lacks support for the new format.
+      # shellcheck disable=SC2329 # The remote shell calls this exported function.
+      ssh-keygen() {
+        if cmp -s "${!#}" "$dir/$hybrid"; then return 1; fi
+        command ssh-keygen "$@"
+      }
+      export dir
+      export -f ssh-keygen
+    fi
+    bash -c "${!#}"
+  fi
 }
 sv() {
   [[ $* == "hup sshd" && ! -e block-reload ]] || return 1
@@ -125,18 +137,60 @@ for name in "$ed" "$rsa"; do
   done
   echo "HostKey $etc/$name" >> "$etc/sshd_config"
 done
-install -m 0600 "$hybrid" "$etc/"
-cp "$hybrid.pub" "$etc/"
 mkdir served
 cp "$etc"/ssh_host_*_key.pub served/
 cp "$hybrid.pub" "$dir/"
 reject ./tools/generate-node-secrets "$machine"
 reject ./tools/install-ssh-host-keys "$machine"
 cp "backfilled/$hybrid.pub" "$dir/"
-reject ./tools/install-ssh-host-keys "$machine" # Unsupported on the older node configuration.
+
+expect_status() {
+  local row
+  printf -v row '%-24s  %-28s  %-9s  %s' "$host" "$1" "$2" "$3"
+  grep -Fx "$row" report
+}
+
+# Stage the new key before the node upgrade, without reloading sshd or
+# trying to connect with a key the running daemon does not serve.
+touch old-node
+./tools/install-ssh-host-keys "$machine" > report
+expect_status "$hybrid" installed "unused by current sshd"
+for name in "$ed" "$rsa"; do
+  expect_status "$name" unchanged verified
+done
+for dest in "$etc" "$var"; do
+  cmp -s "$dir/$hybrid" "$dest/$hybrid"
+  cmp -s "$dir/$hybrid.pub" "$dest/$hybrid.pub"
+  test "$(stat -c %a "$dest/$hybrid")" = 600
+  test "$(stat -c %a "$dest/$hybrid.pub")" = 644
+done
+./tools/install-ssh-host-keys "$machine" > report
+expect_status "$hybrid" unchanged "unused by current sshd"
 test ! -e reloads
-cmp -s "$hybrid" "$etc/$hybrid"
+install -m 0600 "$hybrid" "$var/$hybrid"
+reject ./tools/install-ssh-host-keys "$machine"
+cmp -s "$hybrid" "$var/$hybrid"
+./tools/install-ssh-host-keys --replace "$machine"
+cmp -s "$dir/$hybrid" "$var/$hybrid"
+test ! -e reloads
+
+# After activation the same files must pass live verification.
+unlink old-node
 echo "HostKey $etc/$hybrid" >> "$etc/sshd_config"
+cp "$etc/$hybrid.pub" served/
+./tools/install-ssh-host-keys "$machine" > report
+expect_status "$hybrid" unchanged verified
+
+# A node upgraded without staging generated a temporary key instead.
+# A HostKey alias must still trigger a reload and live verification.
+cp "$etc/sshd_config" config
+ln -s "$hybrid" "$etc/hybrid-alias"
+sed -i "s|/$hybrid$|/hybrid-alias|" "$etc/sshd_config"
+unlink "$var/$hybrid"
+unlink "$var/$hybrid.pub"
+install -m 0600 "$hybrid" "$etc/"
+cp "$hybrid.pub" "$etc/"
+cp "$hybrid.pub" served/
 mkdir untrusted
 mv "served/$ed.pub" "served/$rsa.pub" untrusted/
 reject ./tools/install-ssh-host-keys --replace "$machine"
@@ -161,9 +215,12 @@ test -e interrupted
 test ! -e "$var/$hybrid"
 cmp -s "$hybrid" "$etc/$hybrid"
 test ! -e reloads
-./tools/install-ssh-host-keys "$machine"
+./tools/install-ssh-host-keys "$machine" > report
+expect_status "$hybrid" installed verified
 test "$(wc -l < reloads)" = 1
 tail -3 connections | sort | cmp -s - <(printf '%s\n' rsa-sha2-512 ssh-ed25519 ssh-mldsa44-ed25519)
+cp config "$etc/sshd_config"
+unlink "$etc/hybrid-alias"
 ./tools/install-ssh-host-keys "$machine"
 test "$(wc -l < reloads)" = 1
 
@@ -182,7 +239,9 @@ cmp -s "$var/$ed" "original/$ed"
 touch block-reload
 reject ./tools/install-ssh-host-keys --replace "$machine"
 cmp -s "$dir/$ed" "$etc/$ed"
-reject ./tools/install-ssh-host-keys "$machine"
+reject ./tools/install-ssh-host-keys "$machine" > report
+expect_status "$ed" unchanged "verification failed"
+expect_status "$hybrid" unchanged verified
 unlink block-reload
 sv hup sshd
 ./tools/install-ssh-host-keys "$machine"
