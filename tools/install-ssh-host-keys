@@ -1,0 +1,156 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# shellcheck source=tools/lib/node-secrets.sh
+source "$(dirname "$0")/lib/node-secrets.sh"
+
+replace=false
+prune=false
+while [[ ${1-} == --* ]]; do
+  case $1 in
+    --replace) replace=true ;;
+    --prune) prune=true ;;
+    *) fail "Unknown option $1" ;;
+  esac
+  shift
+done
+[[ $# == 1 ]] || fail "Usage: ./tools/install-ssh-host-keys [--replace] [--prune] MACHINE"
+load_node "$1"
+exec 9< "${dir%/*}"
+flock -n 9 || fail "Another key operation is running for $host"
+tmp=$(mktemp -d)
+trap 'rm -r -- "$tmp"' EXIT
+
+files=()
+algorithms=()
+for spec in "${host_keys[@]}"; do
+  type=${spec%:*}
+  name=ssh_host_${type//-/_}_key
+  check_pair "$dir/$name" "$type"
+  [[ -f $dir/$name.pub ]] || fail "Missing $name.pub"
+  files+=("$name" "$name.pub")
+  read -r algorithm key _ < "$tmp/public"
+  printf '%s %s %s\n' "$host" "$algorithm" "$key" >> "$tmp/known"
+  # RSA uses SHA-2 signatures even though the public key format is ssh-rsa.
+  if [[ $algorithm == ssh-rsa ]]; then algorithm=rsa-sha2-512; fi
+  if [[ $algorithm == ssh-ed25519 ]]; then
+    algorithms=("$algorithm" "${algorithms[@]}")
+  else
+    algorithms+=("$algorithm")
+  fi
+done
+
+if $prune; then
+  # Anything still present here gets copied back on the next network boot.
+  for file in "$dir"/ssh_host_*_key{,.pub}; do
+    [[ -e $file || -L $file ]] || continue
+    [[ " ${files[*]} " == *" ${file##*/} "* ]] ||
+      fail "Move $file out of the image and rebuild before pruning"
+  done
+fi
+
+connect() {
+  ssh -S none -o BatchMode=yes -o StrictHostKeyChecking=yes -o UpdateHostKeys=no \
+    -o VerifyHostKeyDNS=no -o KnownHostsCommand=none -o GlobalKnownHostsFile=/dev/null \
+    -o "HostKeyAlgorithms=$1" -o "UserKnownHostsFile=$tmp/known" -o "HostKeyAlias=$host" \
+    "root@$host" "$2"
+}
+
+# Run on the authenticated node. Preflight every key before changing either
+# directory. Only /var/secrets records identities from the boot image.
+install_keys() {
+  set -euo pipefail
+  umask 077
+  local etc=/etc/ssh var=/var/secrets config=/etc/ssh/sshd_config
+  local active path name dest file public stored stage
+  local -a changed=() obsolete=()
+  exec 8< "$var"
+  flock -n 8 || fail "Another SSH host key installation is running"
+  tmp=$(mktemp -d "$etc/.host-keys.XXXXXXXX")
+  trap 'rm -r -- "$tmp"' EXIT
+  tar --no-same-owner -xf - -C "$tmp"
+  active=$(sshd -T -f "$config" | awk 'tolower($1) == "hostkey" {sub(/^[^ ]+ /, ""); print}')
+  for spec in "${host_keys[@]}"; do
+    type=${spec%:*}
+    name=ssh_host_${type//-/_}_key
+    grep -Fxq "$etc/$name" <<< "$active" || fail "sshd does not use $name"
+    check_pair "$tmp/$name" "$type"
+    public=$(cut -d' ' -f1,2 "$tmp/public")
+    for dest in "$var" "$etc"; do
+      file=$dest/$name
+      [[ ! -L $file && ! -L $file.pub ]] || fail "Unexpected symlink at $file"
+      [[ ( ! -e $file || -f $file ) && ( ! -e $file.pub || -f $file.pub ) ]] ||
+        fail "Unexpected file type at $file"
+      if [[ $dest == "$var" && $replace == false ]]; then
+        if [[ -e $file ]]; then
+          install -m 0600 "$file" "$tmp/key"
+          stored=$(ssh-keygen -y -P "" -f "$tmp/key" | cut -d' ' -f1,2)
+          [[ $public == "$stored" ]] || fail "$file differs. Use --replace to rotate it."
+        fi
+        if [[ -e $file.pub ]]; then
+          [[ $public == "$(cut -d' ' -f1,2 "$file.pub")" ]] ||
+            fail "$file.pub differs. Use --replace to rotate it."
+        fi
+      fi
+      if ! cmp -s "$tmp/$name" "$file" || ! cmp -s "$tmp/$name.pub" "$file.pub" ||
+         [[ $(stat -c %a "$file") != 600 || $(stat -c %a "$file.pub") != 644 ]]; then
+        changed+=("$file")
+      fi
+    done
+  done
+
+  if $prune; then
+    for file in "$etc"/ssh_host_*_key{,.pub} "$var"/ssh_host_*_key{,.pub}; do
+      [[ -f $file && ! -L $file ]] || continue
+      name=${file##*/}
+      name=${name%.pub}
+      [[ $name =~ ^ssh_host_[a-zA-Z0-9_]+_key$ && ! -e $tmp/$name ]] || continue
+      # Match the underlying file even when HostKey uses a path alias.
+      while IFS= read -r path; do
+        [[ $path == /* && -f $path ]] || fail "Cannot resolve HostKey $path"
+        if [[ $path -ef $etc/$name || $path -ef $var/$name || $path -ef $file ]]; then
+          fail "sshd still uses $name"
+        fi
+      done <<< "$active"
+      obsolete+=("$file")
+    done
+  fi
+
+  # Stage each pair on its destination filesystem. A failed copy must never
+  # leave a truncated key that prevents an ordinary retry.
+  var_tmp=$(mktemp -d "$var/.host-keys.XXXXXXXX")
+  trap 'rm -r -- "$tmp" "$var_tmp"' EXIT
+  for file in "${changed[@]}"; do
+    name=${file##*/}
+    if [[ ${file%/*} == "$var" ]]; then stage=$var_tmp; else stage=$tmp; fi
+    install -m 0600 "$tmp/$name" "$stage/private"
+    install -m 0644 "$tmp/$name.pub" "$stage/public"
+    mv -T "$stage/private" "$file"
+    mv -T "$stage/public" "$file.pub"
+  done
+  sshd -t -f "$config"
+  if (( ${#obsolete[@]} )); then
+    for file in "${obsolete[@]}"; do unlink "$file"; done
+    sshd -t -f "$config"
+  fi
+  if (( ${#changed[@]} + ${#obsolete[@]} )); then sv hup sshd; fi
+}
+
+# One unchanged identity is enough to authorize a rotation. Never retry
+# the mutation automatically if the connection drops during installation.
+trusted=
+for algorithm in "${algorithms[@]}"; do
+  if connect "$algorithm" true; then trusted=$algorithm; break; fi
+done
+[[ -n $trusted ]] || fail "No trusted host key for $host"
+remote="$(declare -p host_keys replace prune)
+$(declare -f fail check_pair install_keys)
+install_keys"
+tar -C "$dir" -cf - "${files[@]}" | connect "$trusted" "$remote"
+
+# runit delivers HUP asynchronously. Check each identity on a fresh connection.
+sleep 1
+for algorithm in "${algorithms[@]}"; do
+  connect "$algorithm" true
+done
+echo "$host verified"
