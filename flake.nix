@@ -176,6 +176,10 @@
         ];
       };
       checks.${system} = {
+        node-secrets = import ./tests/node-secrets.nix {
+          pkgs = devPkgs;
+          inherit nodeHostKeySpecs;
+        };
         syslog-exporter-config = import ./tests/syslog-exporter.nix {
           pkgs = devPkgs;
         };
