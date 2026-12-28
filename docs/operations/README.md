@@ -1,6 +1,7 @@
 # Operations
 
 - [Porting to a new NixOS release](porting.md)
+- [SSH host keys for netbooted nodes](node-ssh-host-keys.md)
 
 ## Logging
 
