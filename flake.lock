@@ -1175,11 +1175,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798290280,
-        "narHash": "sha256-z8ShS3i1yjoESSNYPb7NmreM4J5uKKPI+dTJkO2FBMg=",
+        "lastModified": 1798560732,
+        "narHash": "sha256-Bt7yT8hMnFQ8qFAWbsrDwR5T415ZAS2uR2xz0PawE0Q=",
         "owner": "vpsfreecz",
         "repo": "vpsadmin",
-        "rev": "1783871cff7bb6b334b6b82f14bb2bcb8cb3b002",
+        "rev": "54c2c11209af78e5578029a56500f4e9ad7c0ae1",
         "type": "github"
       },
       "original": {
@@ -1199,11 +1199,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797438302,
-        "narHash": "sha256-hknoaglV4+CDC4r+3tP/neuggoQ51Z19FCPeL7ShlYE=",
+        "lastModified": 1798560732,
+        "narHash": "sha256-Bt7yT8hMnFQ8qFAWbsrDwR5T415ZAS2uR2xz0PawE0Q=",
         "owner": "vpsfreecz",
         "repo": "vpsadmin",
-        "rev": "f2f8138b29982c2aae228a13e786d69983992593",
+        "rev": "54c2c11209af78e5578029a56500f4e9ad7c0ae1",
         "type": "github"
       },
       "original": {
@@ -1223,11 +1223,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798480603,
-        "narHash": "sha256-LxYkmtxVUy63BVPgUU2Yjp1GTDqjtr3nILqqF/brDa0=",
+        "lastModified": 1798560732,
+        "narHash": "sha256-Bt7yT8hMnFQ8qFAWbsrDwR5T415ZAS2uR2xz0PawE0Q=",
         "owner": "vpsfreecz",
         "repo": "vpsadmin",
-        "rev": "4168e6730b4e9f181e12973a4c6c6094a11f3401",
+        "rev": "54c2c11209af78e5578029a56500f4e9ad7c0ae1",
         "type": "github"
       },
       "original": {
