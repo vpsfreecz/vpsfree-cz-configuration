@@ -172,7 +172,7 @@ in
     };
   };
 
-  osctl.oomd = {
+  osctl.oomd = lib.mkIf (confMachine.node.role == "hypervisor") {
     enable = true;
     settings = {
       verbose = true;
