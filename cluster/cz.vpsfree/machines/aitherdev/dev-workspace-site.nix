@@ -8,7 +8,7 @@
       # The user profile retains these applications. Authorize only
       # the tested predecessor builds and their detached successor.
       update = {
-        target = "/nix/store/gz7qwj308idwk579abg2653832i15a5n-dev-workspace-0.2.0";
+        target = "/nix/store/qmw2w3rnaryf5dz61b7r511pybdlnfbg-dev-workspace-0.2.0";
         sources = [
           "/nix/store/40q9a05xqbvpgbfgwdc6q550ij9cxvjb-dev-workspace-0.2.0"
           "/nix/store/3kpq3gnycdh5k0r1zm49ka3ljcl0gaia-dev-workspace-0.2.0"
@@ -22,6 +22,10 @@
           "/nix/store/ac6dwbw1yi3sy9f72iqrnmbipmjjggia-dev-workspace-0.2.0"
           "/nix/store/n3qgx5cx4szpx7rg25qc2whwlkbla6bh-dev-workspace-0.2.0"
           "/nix/store/p663rysj7s7b08fvkn3a3q6km4f5hxnm-dev-workspace-0.2.0"
+          "/nix/store/gz7qwj308idwk579abg2653832i15a5n-dev-workspace-0.2.0"
+          "/nix/store/87bqk5932yicjr4bzgvr0f5ss7ldil86-dev-workspace-0.2.0"
+          "/nix/store/w8gclyp3g89l9sizghizbm18jg121kq5-dev-workspace-0.2.0"
+          "/nix/store/wy7ps27rpnimcnfir8lc5jk9indsyjnq-dev-workspace-0.2.0"
         ];
       };
       workspaceName = "vpsfree-cz";
