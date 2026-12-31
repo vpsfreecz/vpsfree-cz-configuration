@@ -115,11 +115,11 @@
         "snajpagent": "snajpagent"
       },
       "locked": {
-        "lastModified": 1798726353,
-        "narHash": "sha256-CLzIjn8P3quUEs4s/jO+9ChScjfdxhau5wZvJcyQ+ME=",
+        "lastModified": 1798738602,
+        "narHash": "sha256-0Je3MA9hNW4JkKeWn8ldGT1CRLcPrT5LxLvBkOdNFB0=",
         "owner": "aither64",
         "repo": "dev-workspace",
-        "rev": "37b32f56c89c2e2020673d80829450049f3ea18f",
+        "rev": "fb10e3ec3036a67494b34624a22c63653a1627ff",
         "type": "github"
       },
       "original": {
